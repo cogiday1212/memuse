@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1 — 2026-12-28
+
+### Thay đổi
+
+- Trình duyệt có sẵn (Chrome, Edge, Brave) chạy nhẹ hơn: bỏ những phần cửa sổ tài khoản không dùng tới, và giới hạn bộ nhớ đệm trên đĩa ở 50 MB mỗi tài khoản. Đo trên trang Muse: cửa sổ Edge từ 368 xuống 269 MB, chạy ngầm giảm 12–15%.
+
 ## 1.10.0 — 2026-12-28
 
 ### Mới

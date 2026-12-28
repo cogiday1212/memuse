@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.12.1 — 2026-12-28
+
+### Sửa
+
+- Muse tự thử lại video hỏng, có khi mất hơn 20 phút. MeMuse giờ chờ tới khi Muse báo xong, tối đa 25 phút, thay vì dừng ở phút thứ 10.
+- Huỷ khi đang nối dài video cũng nhả chỗ ngay. Huỷ trước lúc gửi thì không gửi nữa, không tốn lượt.
+- Tài khoản bị Muse báo sai vùng nghỉ 3 giờ thay vì 24 giờ, vì có tài khoản sau đó vẫn tạo được video.
+- Dùng Kameleo: trình duyệt đang mở mà không có proxy sẽ được mở lại với đúng proxy.
+
 ## 1.12.0 — 2026-12-28
 
 Đợt soát 101 câu hỏi kiểm tra tự động.

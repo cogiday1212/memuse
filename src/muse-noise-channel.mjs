@@ -1684,8 +1684,8 @@ export class MuseNoiseChannelManager {
       return Object.assign(new Error(`CHECKPOINT: ${msg}`), { code: "CHECKPOINT", noUiFallback: true, notStarted: true });
     }
     if (signal === "quota" || signal === "region") {
-      // Same rest for both: no video for a day, chat still allowed.
-      const cdMs = signal === "region" || WEEKLY_QUOTA_RE.test(msg) ? COOLDOWN_WEEKLY_QUOTA_MS : COOLDOWN_QUOTA_MS;
+      // No video for a while, chat still allowed. A region refusal is not final: some accounts work again later.
+      const cdMs = WEEKLY_QUOTA_RE.test(msg) ? COOLDOWN_WEEKLY_QUOTA_MS : COOLDOWN_QUOTA_MS;
       this.bridge.memuseDb.db
         .prepare("UPDATE kameleo_profiles SET cooldown_until = ?, notes = 'HET_TOKEN_3H', updated_at = ? WHERE id = ?")
         .run(Date.now() + cdMs, this.bridge.memuseDb.now(), row.id);
@@ -1953,7 +1953,7 @@ export class MuseNoiseChannelManager {
     if (!rem.ok) return;
     if (rem.data?.status?.lifetimeState === "running") {
       const px = rem.data?.proxy?.extra;
-      if (!px?.port || (px.host === "127.0.0.1" && Number(px.port) === Number(localPort))) return;
+      if (px?.host === "127.0.0.1" && Number(px.port) === Number(localPort)) return;
       await this.bridge._kFetch(`${url}/stop`, { method: "POST", timeoutMs: 15000 }).catch(() => {});
     }
     await this.bridge._kFetch(url, {
@@ -2286,6 +2286,11 @@ export class MuseNoiseChannelManager {
 
         // R101 Pacing Gate + Intent-Before-Send
         const turnLock = await this.paced(row.alias);
+        // Cancelled while signing in or uploading: nothing was sent yet, so do not spend a turn.
+        if (isCancelled?.()) {
+          turnLock.sent();
+          return { status: "cancelled", execPath: "http-noise", text: "", files: [], choices: [] };
+        }
         if (onProgress) {
           onProgress({
             status: "running",
@@ -2385,6 +2390,7 @@ export class MuseNoiseChannelManager {
       let lastDone = null;
       let sessionDoneSince = null;
       let mediaWaitSince = null;
+      let sawRunning = false;
       let finalTurn = null;
       let mergedFiles = [];
 
@@ -2472,7 +2478,19 @@ export class MuseNoiseChannelManager {
               normKind === "video" && clsNow !== "quota" && clsNow !== "region" && clsNow !== "refused" && clsNow !== "provider_error" && ASYNC_MEDIA_PROMISE_RE.test(curTxt)
                 ? HTTP_ASYNC_VIDEO_PROMISE_GRACE_MS
                 : HTTP_MEDIA_GRACE_MS;
-            if (Date.now() - mediaWaitSince >= graceBudgetMs) break;
+            if (Date.now() - mediaWaitSince >= graceBudgetMs) {
+              // Muse retries a failed video by itself, which can take over 20 minutes. While it still
+              // reports the conversation as running, keep waiting (up to the overall time limit).
+              const sr = normKind === "video" ? await ch.page.evaluate(() => globalThis.__memuseNoise.sessions(50)).catch(() => null) : null;
+              const st = sr?.sessions?.find((x) => x.id === sessionId)?.status;
+              if (st && RUNNING_STATUS.has(st)) {
+                sawRunning = true;
+              } else if (sawRunning) {
+                // It just finished: read the conversation again before deciding.
+                sawRunning = false;
+                mediaWaitSince = Date.now();
+              } else break;
+            }
           }
           if (!lastDone || lastDone.updated !== upd) lastDone = { at: Date.now(), updated: upd };
         } else {

@@ -1547,6 +1547,7 @@ export class MuseGateway {
               conversationId: srcLocator && curConvId ? curConvId : null,
               headless: true,
               execMode: "auto",
+              isCancelled,
               precompressImageFn: (buf, mime) => precompressReferenceImageBuffer(buf, mime, 1.8 * 1024 * 1024),
             });
           } catch (stepErr) {
@@ -1567,6 +1568,7 @@ export class MuseGateway {
               conversationId: null,
               headless: true,
               execMode: "auto",
+              isCancelled,
               precompressImageFn: (buf, mime) => precompressReferenceImageBuffer(buf, mime, 1.8 * 1024 * 1024),
             });
           } finally {

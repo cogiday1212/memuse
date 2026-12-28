@@ -48,4 +48,4 @@ Sửa file `.mjs` chỉ có hiệu lực sau khi khởi động lại. Chỉ là
 ## Vấn đề đã biết
 
 - `runWinOps` dùng `spawnSync`, làm cả server đứng vài giây mỗi lần gọi `/api/winops/status`. Không gọi lặp.
-- `request_id` không chống gửi đúp khi `repeat` > 1.
+

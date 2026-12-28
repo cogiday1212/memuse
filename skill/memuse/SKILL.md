@@ -39,10 +39,9 @@ Nếu có MCP server `memuse`, ưu tiên các tool `muse_status`, `muse_generate
 ### Quy tắc bắt buộc
 
 - **Luôn đặt `request_id` riêng, ổn định cho từng shot.** Gửi lại cùng ID trả về job cũ (`deduped: true`). Muốn tạo bản khác thì đổi ID.
-- **Không dùng `repeat` > 1 nếu cần chống gửi đúp:** server lưu ID dạng `id#1`, nên gửi lại sẽ tạo job mới. Hãy gửi từng job.
 - **Mất kết nối hay hết giờ chờ không phải là thất bại.** Đọc lại job trước, không gửi job mới.
 - **`needs_review`:** có thể Muse đã nhận yêu cầu. Xem `thread_url` trước, không tự gửi lại.
-- **Prompt video/ảnh bị cắt ở 4.000 ký tự** mà không báo lỗi; chat là 32.000.
+- **Prompt video/ảnh bị cắt ở 4.000 ký tự** (chat 32.000). Phản hồi có `prompt_truncated: true` thì rút ngắn prompt.
 - **Tôn trọng 429:** chờ theo `Retry-After`. Không nới `/api/safety-limits` để chạy nhanh hơn nếu người dùng chưa yêu cầu.
 - Tạo media tiêu hạn mức thật. Lô lớn thì chạy thử 1 shot, xem kết quả rồi mới chạy tiếp.
 
@@ -55,6 +54,7 @@ Nếu có MCP server `memuse`, ưu tiên các tool `muse_status`, `muse_generate
 | Dấu hiệu | Việc cần làm |
 |---|---|
 | 401 `invalid_api_key` | Key thiếu, sai hoặc đã thu hồi. Hỏi người dùng |
+| 400 `INVALID_KIND`, `REFERENCE_NOT_FOUND`, `INVALID_REFERENCE` | Sửa `kind`, hoặc tải lại ảnh tham chiếu. Chưa tốn lượt nào |
 | 403 `insufficient_scope` | Key thiếu quyền. Báo quyền cần có, không tìm đường vòng |
 | 403 `untrusted_origin`, `untrusted_host`, `cross_site_request` | Xem phần Bảo mật trong maintain.md |
 | 403 về approval hoặc PIN | Chỉ người dùng duyệt, trên giao diện của máy chủ. Không tự đặt, đoán hay hỏi PIN |

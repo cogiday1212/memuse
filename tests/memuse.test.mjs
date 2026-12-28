@@ -1218,4 +1218,35 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     for (const p of ["/v1/accounts", "/api/proxies171/import", "/api/kameleo/open"]) assert.ok(denyReasonForScopes(["generate"], "POST", p), p);
     assert.equal(denyReasonForScopes(["generate"], "POST", "/v1/jobs"), null);
   });
+
+  await t.test("36. Waits while Muse is still working, and never sends a job cancelled before sending", async () => {
+    const nm = app.kameleo.noiseManager;
+    const prevConnect = nm.ensureConnected, prevNoise = globalThis.__memuseNoise, realNow = Date.now;
+    let skew = 0, minutes = 0, sends = 0;
+    const page = { evaluate: async (fn, arg) => fn(arg), isClosed: () => false };
+    nm.ensureConnected = async () => ({ page, lastUsedAt: realNow() });
+    Date.now = () => realNow() + skew;
+    const working = () => minutes < 18;
+    const handlers = {
+      // Every read of the conversation moves the clock three minutes on; Muse finishes after 18.
+      history: async () => {
+        skew += 3 * 60_000; minutes += 3;
+        const text = working() ? "Generating your video now." : "I couldn't make this clip, the video service failed twice.";
+        return { status: 200, history: { turns: [{ user: { text: "x", prompt: "x", atMs: null }, assistant: { text, ready: true, final: true, updatedAtMs: working() ? 1 : 2 }, status: "completed", files: [], choices: [] }] } };
+      },
+      sessions: async () => ({ sessions: [{ id: "sess-2", status: working() ? "running" : "completed", updatedAtMs: 1 }] }),
+      send: async () => { sends += 1; return { ok: true }; },
+    };
+    globalThis.__memuseNoise = new Proxy({}, { get: (_, k) => handlers[k] || (async () => ({ open: true, events: [], ok: true })) });
+    try {
+      const res = await nm.runJob({ jobId: "w1", kind: "video", prompt: "x", row: { alias: "wait-acc" }, resumeOnly: true, existingSessionId: "sess-2" });
+      assert.equal(res.status, "failed");
+      assert.match(res.text, /failed twice/, "the final answer is reported, not the promise");
+      const cancelled = await nm.runJob({ jobId: "w2", kind: "chat", prompt: "x", row: { alias: "wait-acc" }, isCancelled: () => true });
+      assert.equal(cancelled.status, "cancelled");
+      assert.equal(sends, 0);
+    } finally {
+      Date.now = realNow; nm.ensureConnected = prevConnect; globalThis.__memuseNoise = prevNoise;
+    }
+  });
 });

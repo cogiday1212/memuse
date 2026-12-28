@@ -9,6 +9,7 @@
  * - Prometheus Metrics (`GET /metrics`)
  * - Full Studio REST API (`/api/*`)
  */
+import childProcess from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -35,6 +36,7 @@ import { REPO_MATRIX_17 } from "./src/repo-matrix.mjs";
 import { CountryProxyLoginPool } from "./src/proxy-login-pool.mjs";
 import { KameleoBridge } from "./src/kameleo-bridge.mjs";
 import { MEMUSE_VERSION } from "./src/version.mjs";
+import { AppUpdater } from "./src/updater.mjs";
 import { readSmvInboxMessagesViaApi } from "./src/smvmail.mjs";
 import {
   MUSE_MEASURED_SPECS,
@@ -75,6 +77,11 @@ const MIME_MAP = {
   ".m3u8": "application/vnd.apple.mpegurl; charset=utf-8",
 };
 
+/** Short fingerprint of a data folder path. The launcher computes the same value from the folder it would use. */
+export function homeIdOf(dataDir) {
+  return crypto.createHash("sha256").update(path.resolve(dataDir).toLowerCase()).digest("hex").slice(0, 16);
+}
+
 export function createMeMuseApp({
   dataDir = process.env.MEMUSE_DATA_DIR || path.join(ROOT_DIR, "data"),
   outputDir = process.env.MEMUSE_OUTPUT_DIR || path.join(ROOT_DIR, "output"),
@@ -89,6 +96,10 @@ export function createMeMuseApp({
   const kameleo = new KameleoBridge(db, proxyPool, outputDir);
   gateway.setKameleoBridge(kameleo, outputDir);
   const employees = new MuseEmployeeService(db, gateway, kameleo);
+  const updater = new AppUpdater({ currentVersion: MEMUSE_VERSION, log: (event, detail) => db.log("app", event, detail) });
+  // Names this data folder, so a newer MeMuse.exe can only ask the copy that owns the same data to step aside.
+  const homeId = homeIdOf(dataDir);
+  const hooks = { onShutdownRequest: null };
 
   // Seed 20-engine architectural blueprints + MUSE_MANUAL measured specs into CSLS Multilingual RAG
   if (rag.docs.length < REPO_MATRIX_17.length + 1) {
@@ -859,6 +870,17 @@ export function createMeMuseApp({
           !/^\/(?:v1|api|mcp|metrics|output)(?:\/|$)/.test(pathname));
       const requireKey = hasMmk || (!isLoopback && !isStaticLocal) || (Boolean(db.getSetting("requireApiKey", false)) && !isStaticLocal);
       // Approvals belong to the person at this PC: never over LAN, never with an agent key.
+      // A newer MeMuse.exe opened by the person at this PC asks the running copy to step aside. No key can do that.
+      if (req.method === "POST" && pathname === "/api/app/shutdown") {
+        if (!isLoopback || hasMmk) return sendJson(res, 403, { ok: false, error: "Only the MeMuse launcher on this PC may ask for a shutdown" });
+        const body = await readBody(req);
+        if (body.home !== homeId) return sendJson(res, 409, { ok: false, error: "That MeMuse uses a different data folder" });
+        if (!hooks.onShutdownRequest) return sendJson(res, 501, { ok: false, error: "This copy cannot shut itself down" });
+        sendJson(res, 200, { ok: true, version: MEMUSE_VERSION });
+        setTimeout(() => hooks.onShutdownRequest(), 150);
+        return;
+      }
+
       const isApprovalDecision = ["/api/approval/decide", "/api/approval/timed-grant", "/api/approval/pin"].includes(pathname);
       if (isApprovalDecision && (!isLoopback || hasMmk)) {
         link.metrics.approvalsBlockedTotal += 1;
@@ -878,6 +900,18 @@ export function createMeMuseApp({
         if (denied) {
           return sendJson(res, 403, { ok: false, error: { code: "insufficient_scope", message: denied } });
         }
+      }
+
+      // --- Updates: check GitHub for a newer release; on this PC, download it and restart into it ---
+      if (req.method === "GET" && pathname === "/api/app/update") {
+        await updater.check({ force: urlObj.searchParams.get("refresh") === "1" });
+        return sendJson(res, 200, updater.status());
+      }
+
+      if (req.method === "POST" && pathname === "/api/app/update") {
+        if (!isLoopback) return sendJson(res, 403, { ok: false, error: "Loopback 127.0.0.1 only" });
+        updater.install().catch(() => {}); // the outcome is read from GET /api/app/update
+        return sendJson(res, 202, updater.status());
       }
 
       if (req.method === "GET" && pathname === "/metrics") {
@@ -1357,11 +1391,18 @@ export function createMeMuseApp({
 
       if (req.method === "GET" && pathname === "/api/agent-setup/info") {
         const port = Number(server.address()?.port || process.env.MEMUSE_PORT || 47899);
+        // Only offer addresses this server really answers on: none beyond 127.0.0.1 unless it was started for the LAN.
+        const boundHost = String(server.address()?.address || "127.0.0.1");
+        const lanOpen = !["127.0.0.1", "::1"].includes(boundHost);
         const lanAddresses = [];
-        for (const nets of Object.values(os.networkInterfaces())) {
-          for (const net of nets || []) {
-            if (net.family === "IPv4" && !net.internal) {
-              lanAddresses.push(`http://${net.address}:${port}`);
+        if (lanOpen && !["0.0.0.0", "::"].includes(boundHost)) {
+          lanAddresses.push(`http://${boundHost}:${port}`);
+        } else if (lanOpen) {
+          for (const nets of Object.values(os.networkInterfaces())) {
+            for (const net of nets || []) {
+              if (net.family === "IPv4" && !net.internal) {
+                lanAddresses.push(`http://${net.address}:${port}`);
+              }
             }
           }
         }
@@ -1375,6 +1416,7 @@ export function createMeMuseApp({
           port,
           localUrl: `http://127.0.0.1:${port}`,
           lanAddresses,
+          lanOpen,
           accessMode: String(db.getSetting("apiAccessMode", "private_network")),
           requireApiKey: Boolean(db.getSetting("requireApiKey", false)),
           firewallCommand: `New-NetFirewallRule -DisplayName "MeMuse ${port} API" -Direction Inbound -Protocol TCP -LocalPort ${port} -Action Allow -Profile Private`,
@@ -1731,6 +1773,37 @@ export function createMeMuseApp({
 
       if (req.method === "GET" && pathname === "/api/kameleo/autologin") {
         return sendJson(res, 200, kameleo.getAutoLoginStatus());
+      }
+
+      // --- Import page: preview what a pasted list would do, and report the accounts that did not get in ---
+      if (req.method === "POST" && pathname === "/api/accounts/import-preview") {
+        const body = await readBody(req);
+        return sendJson(res, 200, kameleo.previewImport(body));
+      }
+
+      if (req.method === "GET" && pathname === "/api/accounts/import-report") {
+        // The text form carries the pasted lines (passwords included): this PC only.
+        if (!isLoopback) return sendJson(res, 403, { error: "Loopback 127.0.0.1 only" });
+        if (urlObj.searchParams.get("format") !== "txt") return sendJson(res, 200, kameleo.getImportReport());
+        const rep = kameleo.getImportReport({ withLines: true });
+        const out = [
+          `# MeMuse: tài khoản chưa nhập được (${rep.finishedAt || rep.startedAt || ""})`,
+          `# Xong ${rep.ready}/${rep.total} · Lỗi ${rep.failed.length} · Cần xử lý tay ${rep.needsAttention.length}`,
+          "# Dán lại nguyên file này vào ô nhập để thử lại: các dòng bắt đầu bằng # được bỏ qua.",
+        ];
+        for (const [title, list] of [["LỖI", rep.failed], ["CẦN XỬ LÝ TAY", rep.needsAttention]]) {
+          for (const p of list) {
+            out.push("", `# [${title}] ${p.name}: ${String(p.reason).replace(/\s+/g, " ")}`, p.raw || `# (không còn giữ dòng gốc của ${p.name})`);
+          }
+        }
+        const text = out.join("\r\n") + "\r\n";
+        res.writeHead(200, {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="memuse-tai-khoan-loi.txt"',
+          "Content-Length": Buffer.byteLength(text),
+          "Cache-Control": "no-store",
+        });
+        return res.end(text);
       }
 
       if (req.method === "POST" && pathname === "/api/kameleo/open") {
@@ -2128,7 +2201,7 @@ export function createMeMuseApp({
     proxyPool.closeAllTunnels();
   });
 
-  return { server, db, rag, gateway, music, link, proxyPool, kameleo, employees };
+  return { server, db, rag, gateway, music, link, proxyPool, kameleo, employees, updater, hooks, homeId };
 }
 
 /**
@@ -2142,6 +2215,26 @@ export function startMeMuseServer({
   ...appOptions
 } = {}) {
   const app = createMeMuseApp(appOptions);
+  app.hooks.onShutdownRequest = async () => {
+    await stopMeMuseServer(app);
+    process.exit(0);
+  };
+  // Set by MeMuse.exe: with them the app can replace its own file and start the new one with the same options.
+  if (process.env.MEMUSE_EXE_PATH) {
+    app.updater.exePath = process.env.MEMUSE_EXE_PATH;
+    app.updater.relaunch = (exe) => {
+      let args = [];
+      try {
+        args = JSON.parse(process.env.MEMUSE_EXE_ARGS || "[]");
+      } catch {
+        // start it without options
+      }
+      // In a console window of its own: a plain detached spawn would leave it running with nothing to see or close.
+      const quote = (s) => `"${String(s).replace(/"/g, "")}"`;
+      const line = `start "MeMuse" /D ${quote(path.dirname(exe))} ${quote(exe)} ${args.map((a) => (/[\s&^%]/.test(a) ? quote(a) : a)).join(" ")}`.trim();
+      childProcess.spawn("cmd.exe", ["/d", "/s", "/c", `"${line}"`], { detached: true, stdio: "ignore", windowsHide: true, windowsVerbatimArguments: true }).unref();
+    };
+  }
   return new Promise((resolve, reject) => {
     app.server.once("error", reject);
     app.server.listen(port, host, async () => {

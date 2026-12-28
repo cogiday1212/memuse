@@ -71,11 +71,18 @@ test("Request guard, key scopes and approval PIN", async (t) => {
     }
     assert.equal((await call("PATCH", "/v1/employees/x", { body: {}, headers: ro })).status, 403);
     assert.equal((await call("GET", "/v1/status", { headers: ro })).status, 200);
+    // This server listens on every interface, so the setup page may list LAN addresses.
+    assert.equal((await call("GET", "/api/agent-setup/info")).json.lanOpen, true);
     assert.equal((await post("/mcp", { jsonrpc: "2.0", id: 1, method: "tools/list" }, { headers: gen })).status, 200);
     assert.equal((await post("/api/settings", { requireApiKey: false }, { headers: gen })).status, 403);
     // Opening a sign-in window on the owner's desktop is the owner's call, not an agent's.
     assert.equal((await post("/api/accounts/interactive-login", {}, { headers: gen })).status, 403);
     assert.equal((await call("GET", "/api/accounts/interactive-login", { headers: ro })).status, 403);
+    // Updating or stopping the app is the owner's business.
+    assert.equal((await post("/api/app/update", {}, { headers: gen })).status, 403);
+    assert.equal((await post("/api/app/shutdown", { home: app.homeId }, { headers: gen })).status, 403);
+    // The failed-account report can carry pasted passwords: never for an ordinary key.
+    assert.equal((await call("GET", "/api/accounts/import-report?format=txt", { headers: gen })).status, 403);
     assert.equal((await post("/api/link/tasks", { title: "x", command: "echo 1" }, { headers: gen })).status, 403);
     assert.equal((await post("/api/link/tasks", { title: "x", command: "echo 1" }, { headers: key("generate", "workspace") })).json.approval_state, "pending");
   });

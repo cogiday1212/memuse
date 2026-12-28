@@ -4,7 +4,10 @@
  *   node build/build-exe.mjs            # needs Node >= 25.5 on Windows x64
  *   node build/build-exe.mjs --no-icon  # skip the icon step (which downloads the rcedit tool once)
  *
- * Also writes dist/MeMuse-<version>-win-x64.exe, a .zip with the helper scripts, and a .sha256.txt for each.
+ * Out of that one binary it makes the two downloads, each with a .sha256.txt:
+ *   dist/MeMuse-<version>-Setup-win-x64.exe      installs itself when double-clicked
+ *   dist/MeMuse-<version>-portable-win-x64.zip   unzip and run; data stays in that folder
+ * plus dist/MeMuse-<version>-Setup-win-x64.zip, the Setup zipped for channels with a 50 MB limit.
  */
 import childProcess from "node:child_process";
 import crypto from "node:crypto";
@@ -20,8 +23,14 @@ const withIcon = !process.argv.includes("--no-icon");
 
 /** Everything the running app reads from its own folder. */
 const APP_PATHS = ["server.mjs", "package.json", "LICENSE", "src", "public", "scripts", "skill"];
-/** Extra files that go in the zip next to the exe. */
-const ZIP_EXTRAS = ["README.md", "LICENSE", "1-CLICK-START-LAN.bat", "1-CLICK-OPEN-FIREWALL-47899.bat"];
+/** Extra files that go in the portable zip next to the exe. */
+const PORTABLE_EXTRAS = ["README.md", "LICENSE", "1-CLICK-START-LAN.bat", "1-CLICK-OPEN-FIREWALL-47899.bat"];
+const PORTABLE_NOTE = [
+  "File này cho MeMuse.exe biết đây là bản portable:",
+  "tài khoản, cài đặt và video được lưu ngay trong thư mục này (data, output, backup).",
+  "Xoá file này thì MeMuse dùng %LOCALAPPDATA%\\MeMuse như bản cài đặt.",
+  "",
+].join("\r\n");
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 
@@ -63,8 +72,8 @@ function prepareBaseExe() {
     run(rcedit, [
       base,
       "--set-icon", path.join(ROOT, "public", "favicon.ico"),
-      "--set-file-version", pkg.version,
-      "--set-product-version", pkg.version,
+      "--set-file-version", pkg.version.split("-")[0],
+      "--set-product-version", pkg.version.split("-")[0],
       ...Object.entries(strings).flatMap(([k, v]) => ["--set-version-string", k, v]),
     ]);
   } catch (err) {
@@ -104,18 +113,24 @@ const seaConfigPath = path.join(WORK, "sea-config.json");
 fs.writeFileSync(seaConfigPath, JSON.stringify(seaConfig, null, 2));
 run(process.execPath, [`--build-sea=${rel(seaConfigPath)}`], { cwd: ROOT });
 
-const stem = `MeMuse-${pkg.version}-win-x64`;
-const releaseExe = path.join(DIST, `${stem}.exe`);
-fs.copyFileSync(exePath, releaseExe);
+const zip = (source, dest) => run("powershell", ["-NoProfile", "-Command", `Compress-Archive -Path '${source}' -DestinationPath '${dest}' -CompressionLevel Optimal -Force`]);
 
-const zipDir = path.join(WORK, stem);
-fs.mkdirSync(zipDir, { recursive: true });
-fs.copyFileSync(exePath, path.join(zipDir, "MeMuse.exe"));
-for (const rel of ZIP_EXTRAS) fs.copyFileSync(path.join(ROOT, rel), path.join(zipDir, rel));
-const releaseZip = path.join(DIST, `${stem}.zip`);
-run("powershell", ["-NoProfile", "-Command", `Compress-Archive -Path '${zipDir}\\*' -DestinationPath '${releaseZip}' -CompressionLevel Optimal -Force`]);
+// 1. Setup: the same binary under a name that makes it install itself when double-clicked.
+const setupExe = path.join(DIST, `MeMuse-${pkg.version}-Setup-win-x64.exe`);
+fs.copyFileSync(exePath, setupExe);
+const setupZip = path.join(DIST, `MeMuse-${pkg.version}-Setup-win-x64.zip`);
+zip(setupExe, setupZip);
 
-for (const artifact of [releaseExe, releaseZip]) {
+// 2. Portable: a folder with the exe and the marker file that keeps its data inside that folder.
+const portableDir = path.join(WORK, "MeMuse-portable");
+fs.mkdirSync(portableDir, { recursive: true });
+fs.copyFileSync(exePath, path.join(portableDir, "MeMuse.exe"));
+fs.writeFileSync(path.join(portableDir, "MeMuse.portable"), PORTABLE_NOTE);
+for (const rel of PORTABLE_EXTRAS) fs.copyFileSync(path.join(ROOT, rel), path.join(portableDir, rel));
+const portableZip = path.join(DIST, `MeMuse-${pkg.version}-portable-win-x64.zip`);
+zip(portableDir, portableZip);
+
+for (const artifact of [setupExe, portableZip, setupZip]) {
   const sum = sha256(fs.readFileSync(artifact));
   fs.writeFileSync(`${artifact}.sha256.txt`, `${sum}  ${path.basename(artifact)}\n`);
   console.log(`[build] ${path.basename(artifact)}  ${(fs.statSync(artifact).size / 1048576).toFixed(1)} MB  sha256 ${sum}`);

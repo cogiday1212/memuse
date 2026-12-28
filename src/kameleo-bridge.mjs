@@ -233,8 +233,36 @@ export function parseProxyList(proxyText = "") {
   return out;
 }
 
-export function assignProxyListToAccounts(accounts = [], proxyText = "", { maxPerProxy = 3, requireProxyList = false } = {}) {
+/** The pasted lines exactly as the parser numbers them: `account.line` is a 1-based index into this list. */
+export function importLines(text) {
+  return normalizeMultiLineAccountBlocks(text)
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter((s) => s && !s.startsWith("#"));
+}
+
+export function assignProxyListToAccounts(accounts = [], proxyText = "", { maxPerProxy = 3, requireProxyList = false, pairByLine = false } = {}) {
   const cap = Math.max(1, Math.min(20, Math.floor(Number(maxPerProxy) || 3)));
+  if (pairByLine) {
+    // One proxy per account, matched by position: the account on line N uses the proxy on line N.
+    // A missing or unreadable proxy stops the import instead of quietly shifting every later pair.
+    const proxyLines = importLines(proxyText);
+    for (const a of accounts) {
+      if (a.proxy) {
+        a.proxyLabel = a.proxyLabel || formatMaskedProxyLabel(a.proxy);
+        continue;
+      }
+      const raw = proxyLines[(a.line || 0) - 1];
+      if (!raw) {
+        throw new Error(`Mỗi tài khoản một proxy: tài khoản ở dòng ${a.line} chưa có proxy cùng dòng (danh sách proxy có ${proxyLines.length} dòng).`);
+      }
+      const parsed = parseProxyLine(raw);
+      if (!parsed) throw new Error(`Mỗi tài khoản một proxy: dòng proxy ${a.line} không đọc được.`);
+      a.proxy = raw;
+      a.proxyLabel = formatMaskedProxyLabel(parsed);
+    }
+    return { accounts, proxyCount: proxyLines.length, maxPerProxy: 1 };
+  }
   const list = parseProxyList(proxyText);
   const needing = accounts.filter((a) => !a.proxy);
   if (requireProxyList && list.length === 0 && needing.length > 0) {
@@ -2620,7 +2648,103 @@ export class KameleoBridge {
   /**
    * Starts a parallel headless auto-login batch across 171 country proxy ports (`<= 3 acc/port`).
    */
-  async autoLoginBatch({ text = "", proxyText = "", proxyMode = "auto", maxPerProxy = 3, country = "", concurrency = 3, headless = true, openOnManual = false, wait = false } = {}) {
+  /** What an import would do, without starting it: which lines were understood and which proxy each account gets. */
+  previewImport({ text = "", proxyText = "", proxyMode = "auto", maxPerProxy = 3 } = {}) {
+    const lines = importLines(text);
+    const clip = (s) => (String(s || "").length > 28 ? `${String(s).slice(0, 28)}…` : String(s || ""));
+    const parsed = parseBulkFallback(text).accounts;
+    const accounts = parsed.filter((a) => a.kind !== "slot");
+    const unrecognized = parsed.filter((a) => a.kind === "slot").map((a) => ({ line: a.line, preview: clip(lines[a.line - 1]) }));
+    const usesList = !["pool171", "vpn_direct"].includes(proxyMode);
+    const proxyLines = usesList ? importLines(proxyText) : [];
+    const invalidProxies = proxyLines
+      .map((raw, i) => ({ line: i + 1, preview: clip(raw), ok: Boolean(parseProxyLine(raw)) }))
+      .filter((p) => !p.ok)
+      .map(({ line, preview }) => ({ line, preview }));
+
+    let error = null;
+    try {
+      assignProxyListToAccounts(accounts, usesList ? proxyText : "", {
+        maxPerProxy,
+        requireProxyList: proxyMode === "custom_list",
+        pairByLine: proxyMode === "paired",
+      });
+    } catch (err) {
+      error = String(err.message || err);
+    }
+
+    const saved = new Set(
+      this.memuseDb.db
+        .prepare("SELECT email FROM kameleo_profiles WHERE email IS NOT NULL AND email != ''")
+        .all()
+        .map((r) => String(r.email).toLowerCase())
+    );
+    const firstSeen = new Map();
+    const rows = accounts.map((a, i) => {
+      const email = String(a.email || a.login || "");
+      const key = email.toLowerCase();
+      const duplicateOfLine = key && firstSeen.has(key) ? firstSeen.get(key) : null;
+      if (key && !firstSeen.has(key)) firstSeen.set(key, a.line);
+      return {
+        index: i + 1,
+        line: a.line,
+        name: email || a.aliasHint || `dòng ${a.line}`,
+        kind: a.kind,
+        hasPassword: Boolean(a.password),
+        has2fa: Boolean(a.totpSecret),
+        hasCookies: Array.isArray(a.cookies) && a.cookies.length > 0,
+        proxy: a.proxy ? a.proxyLabel || formatMaskedProxyLabel(a.proxy) : "",
+        duplicateOfLine,
+        alreadySaved: Boolean(key && saved.has(key)),
+      };
+    });
+    return {
+      ok: !error && rows.length > 0,
+      error,
+      summary: {
+        lines: lines.length,
+        accounts: rows.length,
+        unrecognized: unrecognized.length,
+        duplicates: rows.filter((r) => r.duplicateOfLine).length,
+        alreadySaved: rows.filter((r) => r.alreadySaved).length,
+        proxyLines: proxyLines.length,
+        invalidProxies: invalidProxies.length,
+        withProxy: rows.filter((r) => r.proxy).length,
+      },
+      accounts: rows.slice(0, 500),
+      unrecognized: unrecognized.slice(0, 100),
+      invalidProxies: invalidProxies.slice(0, 100),
+    };
+  }
+
+  /** Accounts of the last import that did not end ready. `withLines` adds the pasted line, so they can be retried. */
+  getImportReport({ withLines = false } = {}) {
+    const job = this.autologinJob || {};
+    const lines = this._autologinLines || [];
+    const problems = (job.items || [])
+      .filter((it) => !["ready", "queued", "running"].includes(it.status))
+      .map((it) => ({
+        index: it.index,
+        line: it.line ?? null,
+        name: it.email || it.alias || "",
+        status: it.status,
+        reason: it.note || "",
+        proxy: it.proxyLabel || "",
+        ...(withLines ? { raw: it.line ? lines[it.line - 1] || "" : "" } : {}),
+      }));
+    return {
+      running: Boolean(job.running),
+      startedAt: job.startedAt || null,
+      finishedAt: job.finishedAt || null,
+      total: job.total || 0,
+      done: job.done || 0,
+      ready: job.readyCount || 0,
+      failed: problems.filter((p) => p.status === "failed"),
+      needsAttention: problems.filter((p) => p.status !== "failed"),
+    };
+  }
+
+  async autoLoginBatch({ text = "", proxyText = "", proxyMode = "auto", maxPerProxy = 3, country = "", concurrency = 3, headless = true, openOnManual = false, wait = false, skipUnrecognized = false } = {}) {
     if (this.autologinJob.running) {
       throw new Error("Đang có 1 phiên Kameleo auto-login chạy — vui lòng chờ xong");
     }
@@ -2635,6 +2759,8 @@ export class KameleoBridge {
     if (fb.accounts.length && (countValidCreds(fb.accounts) > countValidCreds(accounts) || fb.accounts.some((a) => a.proxy))) {
       accounts = fb.accounts;
     }
+    // A line nobody could read would otherwise become an empty "manual slot" account named after the raw text.
+    if (skipUnrecognized) accounts = accounts.filter((a) => a.kind !== "slot");
     if (!accounts.length) {
       throw new Error("Chưa dán danh sách tài khoản nào");
     }
@@ -2642,8 +2768,10 @@ export class KameleoBridge {
     const assigned = assignProxyListToAccounts(accounts, proxyMode === "pool171" || proxyMode === "vpn_direct" ? "" : proxyText, {
       maxPerProxy,
       requireProxyList: proxyMode === "custom_list",
+      pairByLine: proxyMode === "paired",
     });
     accounts = assigned.accounts;
+    this._autologinLines = importLines(text);
 
     const job = {
       running: true,
@@ -2662,6 +2790,7 @@ export class KameleoBridge {
         const effMode = a.proxy ? "custom" : proxyMode === "vpn_direct" ? "vpn_direct" : "auto";
         return {
           index: idx + 1,
+          line: a.line ?? null,
           alias: a.aliasHint || (em ? em.split("@")[0] : `muse-${idx + 1}`),
           email: em,
           kind: a.kind,

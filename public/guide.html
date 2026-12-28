@@ -62,7 +62,7 @@
     <div class="card">
       <ol class="steps">
         <li><b>Mở MeMuse.</b> Bấm đúp <code class="inline">MeMuse.exe</code> (không cần cài gì thêm). Trình duyệt tự mở <code class="inline">http://127.0.0.1:47899</code>. Chạy từ mã nguồn: <code class="inline">node server.mjs</code> (Node ≥ 22.13).</li>
-        <li><b>Đăng nhập tài khoản Muse của bạn.</b> Ở trang chính, mở tab <i>Đăng Nhập</i> rồi bấm <b>Mở Trình Duyệt Đăng Nhập Muse</b>: một cửa sổ Chrome/Edge hiện ra, bạn đăng nhập như bình thường, MeMuse tự lưu phiên và đóng cửa sổ. Cần ít nhất <b>1 account "ready"</b> thì mới tạo được media. Nhiều tài khoản thì quản lý ở <a href="/accounts">👥 Quản Lý Acc</a>.</li>
+        <li><b>Đăng nhập tài khoản Muse của bạn.</b> Mở trang <a href="/import.html">Tài khoản</a>. Một tài khoản: bấm <b>Đăng nhập 1 tài khoản bằng trình duyệt</b>, đăng nhập trong cửa sổ Chrome/Edge hiện ra, MeMuse tự lưu phiên và đóng cửa sổ. Nhiều tài khoản: dán danh sách vào ô nhập, chọn cách dùng proxy, xem trước rồi bấm <b>Bắt đầu nhập</b>. Cần ít nhất <b>1 tài khoản sẵn sàng</b> thì mới tạo được media.</li>
         <li><b>Tạo thử 1 video.</b> Mở <a href="/studio.html">🎬 Tạo Video</a>, nhập mô tả, thêm ảnh tham chiếu nếu có, rồi bấm <b>Tạo video</b>. Khi xong bạn xem, tải về hoặc kéo dài ngay trên trang. Luôn thử 1 bản trước khi chạy lô lớn.</li>
       </ol>
     </div>
@@ -156,7 +156,7 @@
         var ready = acc.ready || 0;
         out.push(row(ready > 0 ? "ok" : "bad",
           "Tài khoản sẵn sàng tạo media",
-          ready > 0 ? (acc.total + " acc · " + acc.busy + " đang bận") : "Chưa có acc ready — ở trang chính, mở tab Đăng Nhập để đăng nhập",
+          ready > 0 ? (acc.total + " acc · " + acc.busy + " đang bận") : "Chưa có tài khoản sẵn sàng: mở trang Tài khoản để đăng nhập",
           ready + " ready"));
         var caps = s.capabilities || {};
         var okCaps = Object.keys(caps).filter(function (k) { return caps[k]; }).length;

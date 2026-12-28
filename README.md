@@ -4,19 +4,20 @@
 
 # MeMuse
 
-### Studio Muse chạy trên máy bạn. Một file exe, không cần cài gì thêm.
+### Studio Muse chạy trên máy bạn. Tải về, bấm đúp là dùng.
 
 MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng nhập tài khoản Muse của mình, rồi tạo **video, ảnh và câu trả lời** ngay trên trang Studio, hoặc để Claude, ChatGPT, Cursor, Codex hay script của bạn gọi qua cổng chuẩn **OpenAI / Anthropic / MCP**.
 
 [**Tải về**](https://github.com/cogiday1212/memuse/releases/latest) ·
-[Bắt đầu nhanh](#bắt-đầu-nhanh) ·
-[Kết nối agent](#kết-nối-agent-và-công-cụ-ai) ·
+[Cài đặt](#2-cài-đặt-và-mở-lần-đầu) ·
+[Nhập tài khoản](#3-đăng-nhập-tài-khoản-muse) ·
+[Tạo video](#4-tạo-video-ảnh-và-hỏi-đáp) ·
+[Cập nhật](#5-cập-nhật-không-mất-dữ-liệu) ·
 [Changelog](CHANGELOG.md) ·
-[Bảo mật](SECURITY.md) ·
 [Store](https://t.me/aloxstore_bot)
 
 ![license MIT](https://img.shields.io/badge/license-MIT-2D664D?style=flat-square)
-![version 1.7.2](https://img.shields.io/badge/version-1.7.2-B4762B?style=flat-square)
+![version 1.8.0](https://img.shields.io/badge/version-1.8.0-B4762B?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 ![0 npm dependencies](https://img.shields.io/badge/npm%20dependencies-0-5F5A52?style=flat-square)
 
@@ -24,44 +25,181 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 
 > MeMuse là dự án độc lập, **không liên kết với Meta hay Muse**. Nó làm việc trên tài khoản Muse của chính bạn; tuân theo điều khoản của Muse là trách nhiệm của bạn. MeMuse không tăng hạn mức và không vượt bước xác minh của Muse: gặp yêu cầu xác minh thì nó dừng và báo cho bạn.
 
-**English, in one paragraph.** MeMuse is a free, open-source Windows app that runs a local Muse studio and an OpenAI / Anthropic / MCP compatible gateway on your own PC and your own Muse account. Download `MeMuse-1.7.2-win-x64.exe` from [Releases](https://github.com/cogiday1212/memuse/releases/latest), double-click it, sign in to Muse in the window it opens, and create. The interface is in Vietnamese. Not affiliated with Meta.
+**English, in one paragraph.** MeMuse is a free, open-source Windows app that runs a local Muse studio and an OpenAI / Anthropic / MCP compatible gateway on your own PC and your own Muse account. Download the Setup or the portable zip from [Releases](https://github.com/cogiday1212/memuse/releases/latest), run it, sign in to Muse on the Accounts page, and create. The interface is in Vietnamese. Not affiliated with Meta.
 
-## Bắt đầu nhanh
+## Mục lục
 
-1. **Tải.** Vào [Releases](https://github.com/cogiday1212/memuse/releases/latest), tải `MeMuse-1.7.2-win-x64.exe` (hoặc bản `.zip` nhỏ hơn, giải nén ra là có exe).
-2. **Mở.** Bấm đúp file exe. File chưa ký số nên Windows hiện cảnh báo SmartScreen: bấm **More info → Run anyway**. Trình duyệt tự mở `http://127.0.0.1:47899`.
-3. **Đăng nhập Muse.** Ở trang chính, mở tab **Đăng Nhập** rồi bấm **Mở Trình Duyệt Đăng Nhập Muse**. Một cửa sổ Chrome / Edge hiện ra; bạn đăng nhập như bình thường, MeMuse lưu phiên rồi tự đóng cửa sổ.
-4. **Tạo.** Mở **Tạo Video** (`/studio.html`), nhập mô tả, chọn Ảnh / Video / Hỏi đáp, bấm gửi. Xong thì xem, tải về hoặc nối dài video ngay trên trang.
+1. [Tải về: chọn bản nào](#1-tải-về-chọn-bản-nào)
+2. [Cài đặt và mở lần đầu](#2-cài-đặt-và-mở-lần-đầu)
+3. [Đăng nhập tài khoản Muse](#3-đăng-nhập-tài-khoản-muse)
+4. [Tạo video, ảnh và hỏi đáp](#4-tạo-video-ảnh-và-hỏi-đáp)
+5. [Cập nhật không mất dữ liệu](#5-cập-nhật-không-mất-dữ-liệu)
+6. [Kết nối công cụ AI](#6-kết-nối-công-cụ-ai)
+7. [Dùng chung trong mạng LAN](#7-dùng-chung-trong-mạng-lan)
+8. [Dữ liệu, sao lưu và gỡ cài đặt](#8-dữ-liệu-sao-lưu-và-gỡ-cài-đặt)
+9. [Bảo mật và quyền riêng tư](#9-bảo-mật-và-quyền-riêng-tư)
+10. [Lỗi thường gặp](#10-lỗi-thường-gặp)
+11. [Cho nhà phát triển](#11-cho-nhà-phát-triển)
 
-<img src="docs/assets/login.png" alt="Thẻ đăng nhập: nút Mở Trình Duyệt Đăng Nhập Muse, chọn trình duyệt chạy tài khoản" width="100%" />
+## 1. Tải về: chọn bản nào
 
-Máy cần: **Windows 10 / 11 (x64)** và **Google Chrome, Microsoft Edge hoặc Brave** (Edge có sẵn trên Windows). Không cần cài Node.js, không cần `npm install`.
+Vào trang [Releases](https://github.com/cogiday1212/memuse/releases/latest). Có hai bản, cùng một chương trình:
 
-Muốn kiểm tra file tải về, so mã SHA-256 với file `.sha256.txt` đi kèm:
+| Bản | File | Hợp với |
+| --- | --- | --- |
+| **Cài đặt** | `MeMuse-1.8.0-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
+| **Portable** | `MeMuse-1.8.0-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
+
+Máy cần **Windows 10 / 11 (64-bit)** và **Google Chrome, Microsoft Edge hoặc Brave** (Edge có sẵn trên Windows). Không cần cài Node.js hay bất cứ thứ gì khác.
+
+Muốn chắc file tải về còn nguyên vẹn, so mã SHA-256 với file `.sha256.txt` cùng tên trên trang Releases:
 
 ```bat
-certutil -hashfile MeMuse-1.7.2-win-x64.exe SHA256
+certutil -hashfile MeMuse-1.8.0-Setup-win-x64.exe SHA256
 ```
 
-## Có gì bên trong
+## 2. Cài đặt và mở lần đầu
+
+**Bản cài đặt**
+
+1. Bấm đúp `MeMuse-1.8.0-Setup-win-x64.exe`.
+2. File chưa ký số nên Windows hiện cảnh báo SmartScreen. Bấm **More info**, rồi **Run anyway**.
+3. Một cửa sổ đen hiện ra, ghi rõ sẽ cài vào đâu. Nhấn **Enter** để cài (đóng cửa sổ nếu muốn huỷ).
+4. Cài xong, MeMuse tự mở. Lần sau mở bằng shortcut **MeMuse** trên Desktop.
+
+**Bản portable**
+
+1. Giải nén file zip. Bạn được thư mục `MeMuse-portable`.
+2. Bấm đúp `MeMuse.exe` trong thư mục đó (SmartScreen: **More info → Run anyway**).
+
+**Khi MeMuse đang chạy**
+
+- Có một **cửa sổ đen** ghi địa chỉ và thư mục dữ liệu. Đó chính là MeMuse: giữ nó mở trong lúc dùng, đóng nó là tắt MeMuse (trình duyệt do MeMuse mở cũng đóng theo).
+- Trình duyệt tự mở `http://127.0.0.1:47899`. Lần đầu bạn thấy trang **Tài khoản** để đăng nhập; khi đã có tài khoản thì mở thẳng trang **Studio**. Trang **Hướng dẫn** ở thanh bên có bảng kiểm "đã sẵn sàng chưa".
+- Chỉ máy này truy cập được. Muốn máy khác dùng chung, xem [mục 7](#7-dùng-chung-trong-mạng-lan).
+
+## 3. Đăng nhập tài khoản Muse
+
+Mọi việc về tài khoản nằm ở trang **Tài khoản** (thanh bên trái của Studio, hoặc `http://127.0.0.1:47899/import.html`).
+
+### 3.1. Một tài khoản
+
+Bấm **Đăng nhập 1 tài khoản bằng trình duyệt**. Một cửa sổ Chrome / Edge hiện ra; bạn đăng nhập Muse như bình thường. Thấy bạn đã vào, MeMuse lưu phiên rồi tự đóng cửa sổ (chờ tối đa 5 phút). Lỡ đóng cửa sổ giữa chừng thì bấm lại.
+
+### 3.2. Nhiều tài khoản một lúc
+
+<img src="docs/assets/accounts-import.png" alt="Trang Tài khoản: dán danh sách, chọn proxy, xem trước rồi bắt đầu nhập" width="100%" />
+
+**Bước 1. Dán danh sách**, mỗi dòng một tài khoản, hoặc bấm **Chọn file .txt** (kéo thả file vào ô cũng được). MeMuse tự nhận dạng từng dòng:
+
+| Bạn có | Viết thế này |
+| --- | --- |
+| Email và mật khẩu | `email@gmail.com\|matkhau` hoặc `email@gmail.com:matkhau` hoặc `email@gmail.com matkhau` |
+| Thêm mã 2FA (chuỗi bí mật) | `email@gmail.com\|matkhau\|JBSWY3DPEHPK3PXP` |
+| Thêm proxy riêng cho tài khoản đó | `email@gmail.com\|matkhau\|http://user:pass@host:port` |
+| Cookie | Một dòng JSON `[{"name":"…","value":"…"}]`, hoặc chuỗi `ten=giatri; ten2=giatri2` |
+| Email, mật khẩu kèm cookie | `email@gmail.com\|matkhau\|link\|[{…cookie JSON…}]` |
+| Gói từ Muse4AI | `MUSE4AI_TEAM_V2\|…` |
+
+Dòng bắt đầu bằng `#` được bỏ qua, nên bạn ghi chú thoải mái.
+
+**Bước 2. Chọn cách dùng proxy** (xem [3.3](#33-proxy-theo-từng-tài-khoản)).
+
+**Bước 3. Kiểm tra trước khi chạy.** MeMuse cho biết nó nhận được bao nhiêu tài khoản, dòng nào không đọc được, dòng nào trùng, tài khoản nào đã có sẵn, và mỗi tài khoản sẽ đi qua proxy nào. Chưa có gì chạy ở bước này. Thấy ổn thì bấm **Bắt đầu nhập**.
+
+Ba lựa chọn cạnh nút bấm:
+
+- **Chạy cùng lúc N tài khoản** (1 tới 6, mặc định 3).
+- **Chạy ngầm**: không hiện cửa sổ trình duyệt.
+- **Mở cửa sổ khi cần tự tay xác minh**: nếu Muse đòi xác minh, MeMuse mở cửa sổ để bạn tự làm.
+
+### 3.3. Proxy theo từng tài khoản
+
+| Cách | Nghĩa là |
+| --- | --- |
+| **Không dùng proxy** | Mọi tài khoản đi bằng mạng của máy. |
+| **Mỗi tài khoản một proxy** | Dán danh sách proxy **cùng thứ tự** với danh sách tài khoản: tài khoản ở dòng 1 dùng proxy dòng 1, dòng 2 dùng proxy dòng 2. Thiếu proxy cho một dòng, hoặc có dòng proxy không đọc được, MeMuse dừng lại báo chứ không tự ghép lệch. |
+| **Chia đều danh sách proxy** | Các tài khoản lần lượt nhận proxy trong danh sách, tối đa N tài khoản một proxy (mặc định 3). |
+| **Proxy đã lưu trong MeMuse** | Dùng các proxy đã nhập sẵn ở trang Cài đặt (tab Đăng Nhập). |
+
+Proxy viết theo một trong ba dạng: `host:port:user:pass`, `http://user:pass@host:port`, `socks5://host:port`. Dòng tài khoản nào đã ghi kèm proxy thì luôn dùng proxy đó.
+
+Proxy tĩnh mua ở các nhà cung cấp (ví dụ TopProxy) thường có sẵn dạng `ip:port:user:pass`: dán thẳng vào là dùng được.
+
+### 3.4. Tiến độ và báo cáo tài khoản lỗi
+
+<img src="docs/assets/accounts-report.png" alt="Tiến độ nhập, báo cáo tài khoản lỗi và danh sách tài khoản đã lưu" width="100%" />
+
+Trong lúc chạy, mỗi tài khoản có một trạng thái:
+
+| Trạng thái | Nghĩa là | Bạn làm gì |
+| --- | --- | --- |
+| **Xong** | Đã vào được, sẵn sàng tạo. | Không cần làm gì. |
+| **Lỗi** | Không vào được. Cột Ghi chú nói lý do (sai mật khẩu, proxy chết…). | Sửa dòng đó rồi nhập lại. |
+| **Cần xác minh tay** | Muse đòi CAPTCHA hoặc xác minh. MeMuse dừng, không tự vượt. | Bấm **Mở cửa sổ** ở danh sách đã lưu và tự xác minh. |
+| **Cần đăng nhập tay** | Đã tạo hồ sơ nhưng chưa có phiên Muse. | Bấm **Mở cửa sổ** và đăng nhập. |
+
+Chạy xong, phần **Báo cáo tài khoản lỗi** gom những tài khoản chưa vào được, kèm lý do:
+
+- **Chép danh sách**: chép tên, trạng thái và lý do (không kèm mật khẩu).
+- **Tải file .txt**: file giữ nguyên dòng bạn đã dán của các tài khoản lỗi, mỗi dòng có ghi chú lý do phía trên. Dùng để thử lại hoặc gửi bảo hành.
+- **Đưa vào ô nhập để thử lại**: đưa đúng các tài khoản lỗi trở lại bước 1.
+
+### 3.5. Tài khoản đã lưu
+
+Bảng cuối trang liệt kê mọi tài khoản: **Sẵn sàng**, **Đang tạo**, **Đang nghỉ** (giữa hai lượt), **Cần đăng nhập lại**. Mỗi dòng có nút **Mở cửa sổ** (mở trình duyệt của tài khoản đó) và **Xoá** (chỉ xoá phiên đã lưu trong MeMuse, tài khoản Muse của bạn không sao).
+
+MeMuse tự giữ nhịp để bảo vệ tài khoản. Mặc định: cả máy tạo cùng lúc tối đa 5 lượt, mỗi tài khoản một lượt một lúc, nghỉ 45 tới 75 giây giữa hai lượt, và nghỉ 25 phút sau 6 video hoặc ảnh trong một giờ. Chỉnh ở **Quản lý nâng cao**.
+
+## 4. Tạo video, ảnh và hỏi đáp
+
+Mở **Studio**. Khung nhập nằm ở dưới cùng:
+
+1. Chọn **Ảnh**, **Video** hoặc **Hỏi đáp**.
+2. Với video và ảnh: chọn khung hình (9:16, 3:4, 1:1, 16:9); video chọn thêm thời lượng (5, 10, 15 giây); chọn số bản (×1 tới ×4).
+3. Viết mô tả. **Enter** để gửi, **Shift+Enter** để xuống dòng.
+4. Muốn dùng ảnh tham chiếu: bấm nút ảnh, kéo thả, hoặc dán ảnh vào khung. Tối đa 4 ảnh, mỗi ảnh tới 15 MB (PNG, JPEG, WebP). Trong mô tả gọi chúng là `@Image1`, `@Image2`.
+
+Mỗi lượt hiện thành một thẻ: **Đang gửi → Đang chờ → Đang chạy → Xong**. Khi xong bạn có thể:
+
+- **Tải về** file, hoặc bấm vào để xem lớn.
+- **Kéo dài** video tới 15, 20, 30, 45 hoặc 60 giây, có thể ghi đoạn sau diễn ra thế nào.
+- **Tạo video từ ảnh này**, **Dùng làm ảnh tham chiếu**, **Tạo lại**, **Dùng lại mô tả**.
+- **Hỏi tiếp** trong cùng cuộc trò chuyện (với Hỏi đáp).
+- **♡ Yêu thích**, hoặc **Chuyển vào thùng rác** (file sang thư mục `output\trash`).
+
+Các trang còn lại ở thanh bên:
 
 | Trang | Dùng để |
 | --- | --- |
-| **Studio** `/studio.html` | Tạo video, ảnh, hỏi đáp; ảnh tham chiếu (kéo thả hoặc dán); hàng chờ; chạy hàng loạt tối đa 20 mô tả một lô; thư viện |
-| **Trang chính** `/` | Đăng nhập tài khoản, nhập proxy riêng (tuỳ chọn), gen song song trên nhiều tài khoản, nhạc 5 track, kế hoạch avatar, kho tài liệu đa ngữ, giao việc cho agent có duyệt bằng PIN |
-| **Tài khoản** `/accounts` | Xem trạng thái từng tài khoản, giới hạn an toàn, lọc và thao tác hàng loạt |
-| **API & Agent** `/api-agent` | Cấp và thu hồi key `mmk_…`, đoạn cấu hình dán sẵn cho từng agent, thử lệnh |
-| **Hướng dẫn** `/guide.html` | Bảng kiểm "đã sẵn sàng chưa" đọc trực tiếp từ MeMuse đang chạy |
+| **Hàng chờ** | Xem mọi lượt theo trạng thái: đang chạy, đang chờ, cần xem, lỗi, xong, đã huỷ. |
+| **Hàng loạt** | Dán nhiều mô tả, mỗi dòng một lượt, tối đa 20 dòng một lô. Có nút **Dừng cả lô**. |
+| **Thư viện** | Mọi video và ảnh đã tạo, lọc theo loại, theo lô, theo yêu thích, tìm theo mô tả. |
+| **Cài đặt** | Trang nâng cao: proxy đã lưu, gen song song, nhạc 5 track, kế hoạch avatar, kho tài liệu, giao việc cho agent có duyệt bằng PIN. |
 
-<img src="docs/assets/guide.png" alt="Trang Hướng dẫn với bảng kiểm sẵn sàng" width="100%" />
-
-Một vài điều nên biết trước:
+Vài điều nên biết trước:
 
 - Muse không có tham số khung hình hay thời lượng. Studio viết các lựa chọn đó vào mô tả, nên kết quả có thể khác với lựa chọn.
-- Mỗi tài khoản chỉ chạy một lượt tạo một lúc, có quãng nghỉ giữa các lượt và trần theo giờ. Các giới hạn này bảo vệ tài khoản của bạn; chỉnh ở trang Tài khoản.
 - "Xong" nghĩa là đã có file. Hãy mở file ra xem trước khi dùng.
+- **Cần xem** nghĩa là Muse có thể đã nhận yêu cầu nhưng MeMuse chưa chắc. Bấm **Xem trên Muse** trước khi tạo lại, để không tốn lượt hai lần.
+- Mô tả video và ảnh bị cắt ở 4.000 ký tự, hỏi đáp ở 32.000.
 
-## Kết nối agent và công cụ AI
+## 5. Cập nhật không mất dữ liệu
+
+Tài khoản, cài đặt và video nằm trong thư mục dữ liệu, tách khỏi file chương trình. Cập nhật chỉ thay file chương trình.
+
+**Cách 1: bấm nút trong ứng dụng.** Khi có bản mới, cuối thanh bên trái hiện **Có bản mới …** và nút **Cập nhật ngay**. MeMuse tải bản mới từ trang Releases của dự án này, so mã SHA-256 với mã đã công bố, thay file rồi tự khởi động lại.
+
+**Cách 2: cài đè.** Tải bản mới về rồi mở nó:
+
+- Bản cài đặt: chạy file Setup mới. Nó thay bản cũ, giữ nguyên dữ liệu và shortcut.
+- Bản portable: chép `MeMuse.exe` mới đè lên file cũ trong thư mục portable.
+
+Không cần tắt bản đang chạy trước: bản mới tự yêu cầu bản cũ dừng rồi thế chỗ. (Bản 1.7.x chưa biết nhường chỗ: khi đó hãy đóng cửa sổ MeMuse cũ rồi mở bản mới.)
+
+**Sao lưu tự động.** Lần đầu một phiên bản mới chạy trên dữ liệu cũ, MeMuse chép cơ sở dữ liệu vào thư mục `backup` cạnh thư mục `data` (giữ 5 bản gần nhất). Muốn quay lại: tắt MeMuse, chép file trong `backup` đè lên `data\memuse.sqlite`, xoá hai file `memuse.sqlite-wal` và `memuse.sqlite-shm` nếu có, rồi mở lại.
+
+## 6. Kết nối công cụ AI
 
 MeMuse nói chuẩn mà công cụ của bạn đã biết. Trên chính máy này không cần key.
 
@@ -81,6 +219,8 @@ claude mcp add --transport http memuse http://127.0.0.1:47899/mcp
 { "mcpServers": { "memuse": { "url": "http://127.0.0.1:47899/mcp" } } }
 ```
 
+Trang **API & Agent** (`/api-agent`) có sẵn đoạn cấu hình để chép cho Claude Code, Cursor, Codex, Cline, n8n và SDK; ở đó bạn cũng tạo và thu hồi key `mmk_…`. Ba mức quyền: chỉ xem, tạo và huỷ, toàn quyền.
+
 Tạo media bằng API gốc:
 
 ```bash
@@ -92,60 +232,87 @@ curl "http://127.0.0.1:47899/v1/jobs/<id>?wait=50"   # lặp tới khi succeeded
 ```
 
 - Đặt `request_id` riêng và cố định cho từng shot. Gửi lại cùng ID trả về lượt cũ, không tạo lượt mới.
-- Mô tả video và ảnh bị cắt ở 4.000 ký tự, hỏi đáp ở 32.000, không báo lỗi.
 - Gặp `429` thì chờ theo `Retry-After`. `needs_review` chưa phải thất bại: xem `thread_url` trước khi gửi lại.
-- Ảnh tham chiếu: `POST /v1/references` với `{"base64","mime","filename"}`, rồi gọi trong mô tả là `@Image1`, `@Image2`.
+- Ảnh tham chiếu: `POST /v1/references` với `{"base64","mime","filename"}`, rồi gọi trong mô tả là `@Image1`.
 - Nối dài video: `POST /v1/assets/{asset_id}/extend` với `{"target_seconds":30,"mode":"auto"}` (10 tới 60 giây).
 
 Bộ hướng dẫn cho agent nằm ở [`skill/memuse`](skill/memuse/SKILL.md).
 
-## Dùng trong mạng LAN
+## 7. Dùng chung trong mạng LAN
 
 Mặc định MeMuse chỉ nghe trên máy này. Để máy khác trong nhà hoặc văn phòng dùng chung:
 
-1. Chạy `MeMuse.exe --lan` (hoặc `1-CLICK-START-LAN.bat` trong bản zip).
+1. Mở MeMuse bằng `MeMuse.exe --lan` (bản portable có sẵn `1-CLICK-START-LAN.bat`).
 2. Chạy `1-CLICK-OPEN-FIREWALL-47899.bat` một lần: nó xin quyền Admin và chỉ mở cổng TCP 47899 cho mạng Private.
-3. Máy khác mở `http://<IP máy này>:47899` và gửi key qua `Authorization: Bearer mmk_…` hoặc `x-api-key`. Cấp key ở trang **API & Agent**.
+3. Ở trang **API & Agent**, tạo một key cho mỗi máy hoặc mỗi người.
+4. Máy khác mở `http://<IP máy này>:47899/studio.html`, nhập key khi được hỏi.
 
-Trang web ở nguồn khác bị chặn gọi vào MeMuse. Muốn cho phép một nguồn, đặt `MEMUSE_ALLOWED_ORIGINS=http://192.168.1.50:3000` trước khi mở; truy cập bằng tên miền thì thêm `MEMUSE_ALLOWED_HOSTS`.
+Trên LAN, mọi yêu cầu đều cần key. Việc của chủ máy (đăng nhập tài khoản, cập nhật, duyệt PIN, đổi cài đặt) chỉ làm được trên chính máy chạy MeMuse.
 
-## Dữ liệu nằm ở đâu
+## 8. Dữ liệu, sao lưu và gỡ cài đặt
 
-| Gì | Ở đâu |
-| --- | --- |
-| Tài khoản, phiên đăng nhập, key, cài đặt | `%LOCALAPPDATA%\MeMuse\data` |
-| Video và ảnh tạo ra | `%LOCALAPPDATA%\MeMuse\output` |
+| Gì | Bản cài đặt | Bản portable |
+| --- | --- | --- |
+| Tài khoản, phiên đăng nhập, key, cài đặt | `%LOCALAPPDATA%\MeMuse\data` | `data` trong thư mục portable |
+| Video và ảnh tạo ra | `%LOCALAPPDATA%\MeMuse\output` | `output` |
+| Bản sao lưu trước mỗi lần cập nhật | `%LOCALAPPDATA%\MeMuse\backup` | `backup` |
+| Chương trình | `%LOCALAPPDATA%\Programs\MeMuse\MeMuse.exe` | `MeMuse.exe` |
 
-Cập nhật chỉ là thay file exe mới; dữ liệu giữ nguyên. Gỡ bỏ: xoá file exe và thư mục `%LOCALAPPDATA%\MeMuse`.
+Dán `%LOCALAPPDATA%\MeMuse` vào thanh địa chỉ của File Explorer để mở thư mục dữ liệu.
+
+**Chuyển sang máy khác:** tắt MeMuse, chép cả thư mục dữ liệu (hoặc cả thư mục portable) sang máy mới.
+
+**Gỡ bản cài đặt:** Settings › Apps › Installed apps › **MeMuse** › Uninstall (hoặc chạy `MeMuse.exe --uninstall`). Dữ liệu được giữ lại, trừ khi bạn gõ `XOA` khi được hỏi. **Gỡ bản portable:** xoá thư mục đó.
+
+Tuỳ chọn khi mở bằng dòng lệnh hoặc sửa shortcut:
 
 | Lệnh | Tác dụng |
 | --- | --- |
-| `MeMuse.exe --portable` | Lưu dữ liệu ngay cạnh file exe (hoặc đặt một file tên `MeMuse.portable` cạnh exe) |
-| `MeMuse.exe --home D:\MeMuse` | Chọn thư mục dữ liệu |
-| `MeMuse.exe --port 48000` | Đổi cổng |
+| `MeMuse.exe --port 48000` | Đổi cổng (mặc định 47899) |
+| `MeMuse.exe --lan` | Cho máy khác trong mạng LAN truy cập |
 | `MeMuse.exe --no-open` | Không tự mở trình duyệt |
+| `MeMuse.exe --portable` | Lưu dữ liệu cạnh file exe (giống có file `MeMuse.portable`) |
+| `MeMuse.exe --home D:\MeMuse` | Chọn thư mục dữ liệu |
+| `MeMuse.exe --install` / `--uninstall` | Cài vào máy / gỡ khỏi máy |
 
-`ffmpeg` là tuỳ chọn (nén ảnh tham chiếu lớn, trộn âm thanh). MeMuse tìm nó ở `%LOCALAPPDATA%\MeMuse\bin\ffmpeg.exe`, rồi tới `PATH`.
+`ffmpeg` là tuỳ chọn (nén ảnh tham chiếu lớn, trộn âm thanh). MeMuse tìm nó ở `bin\ffmpeg.exe` cạnh thư mục `data`, rồi tới `PATH`.
 
-## Bảo mật
+## 9. Bảo mật và quyền riêng tư
 
-- Thư mục `data` chứa **mật khẩu và cookie dạng thô**. Đừng gửi nó cho ai, đừng đưa lên git.
-- Mọi yêu cầu từ máy khác đều cần key `mmk_…`; key chỉ hiện một lần, đĩa chỉ lưu mã băm SHA-256.
-- Việc rủi ro cao do agent gửi tới phải được bạn duyệt bằng PIN, ngay trên máy này. Sai PIN 5 lần thì khoá 5 phút.
-- **Nếu máy có cài Muse4AI:** MeMuse đọc (không ghi) cơ sở dữ liệu của Muse4AI ở `%APPDATA%\MuseStudio` để hiển thị tài khoản của nó, và tìm key `msk_…` của Muse4AI trong `~/.claude.json`, `~/.codex/config.toml` và `%APPDATA%\Muse4AI\oauth-token.json` để gọi Muse4AI. Key chỉ được gửi tới địa chỉ Muse4AI trong cài đặt, mặc định là chính máy này (`127.0.0.1:47821`). **Khi MeMuse chưa có tài khoản nào sẵn sàng mà Muse4AI đang mở, lượt tạo được chuyển sang Muse4AI và chạy trên tài khoản của Muse4AI.** Không muốn vậy thì đăng nhập ít nhất một tài khoản trong MeMuse, hoặc đặt biến môi trường `MEMUSE_MUSE4AI_URL=http://127.0.0.1:1` trước khi mở.
-- Báo lỗ hổng: xem [SECURITY.md](SECURITY.md).
+- Thư mục `data` chứa **mật khẩu và cookie dạng thô**. Ai đọc được thư mục này là dùng được tài khoản của bạn: đừng gửi nó cho ai, đừng đưa lên mạng. File báo cáo lỗi `.txt` cũng chứa dòng bạn đã dán.
+- MeMuse chỉ nghe trên máy bạn trừ khi mở bằng `--lan`. Trang web lạ bị chặn gọi vào MeMuse.
+- Key `mmk_…` chỉ hiện một lần; đĩa chỉ lưu mã băm SHA-256. Việc rủi ro cao do agent gửi tới phải được bạn duyệt bằng PIN ngay trên máy; sai PIN 5 lần thì khoá 5 phút.
+- **MeMuse kết nối tới đâu:** Muse (để đăng nhập và tạo), `api.github.com` (xem có bản mới không, nhiều nhất 30 phút một lần khi bạn mở trang), proxy bạn đã nhập, hộp thư của tài khoản khi cần đọc mã đăng nhập, và Google Fonts cho phông chữ ở trang Cài đặt. Không có máy chủ nào của MeMuse nhận dữ liệu của bạn.
+- **Nếu máy có cài Muse4AI:** MeMuse đọc (không ghi) cơ sở dữ liệu của Muse4AI ở `%APPDATA%\MuseStudio` để hiển thị tài khoản của nó, và tìm key `msk_…` của Muse4AI trong `~/.claude.json`, `~/.codex/config.toml` và `%APPDATA%\Muse4AI\oauth-token.json` để gọi Muse4AI trên chính máy này. **Khi MeMuse chưa có tài khoản nào sẵn sàng mà Muse4AI đang mở, lượt tạo được chuyển sang Muse4AI và chạy trên tài khoản của Muse4AI.** Không muốn vậy thì đăng nhập ít nhất một tài khoản trong MeMuse, hoặc đặt biến môi trường `MEMUSE_MUSE4AI_URL=http://127.0.0.1:1` trước khi mở.
+- File chưa ký số. Chỉ tải từ trang Releases của repo này và so mã SHA-256. Báo lỗ hổng: xem [SECURITY.md](SECURITY.md).
 
-## Chạy và build từ mã nguồn
+## 10. Lỗi thường gặp
+
+| Bạn thấy | Cách xử lý |
+| --- | --- |
+| Windows chặn file, hiện "Windows protected your PC" | Bấm **More info → Run anyway**. Đây là cảnh báo cho file chưa ký số. |
+| "Chưa có tài khoản Muse sẵn sàng…" | Mở trang **Tài khoản** và đăng nhập ít nhất một tài khoản. |
+| "Chưa thấy Chrome hay Edge trên máy" | Cài Chrome hoặc Edge rồi mở lại MeMuse. |
+| "Cổng 47899 đang bị chương trình khác dùng" | Mở bằng cổng khác: `MeMuse.exe --port 47900`. |
+| "MeMuse … đang chạy sẵn" | MeMuse đã mở rồi: dùng tab trình duyệt đang có, hoặc tìm cửa sổ đen của nó. |
+| Tài khoản báo **Cần xác minh tay** | Muse đòi xác minh. Bấm **Mở cửa sổ** ở tài khoản đó và tự làm. |
+| Lượt tạo báo **Cần xem** | Bấm **Xem trên Muse** để biết Muse đã tạo chưa, rồi mới tạo lại. |
+| `429 SAFETY_QUEUE_FULL` hoặc tài khoản **Đang nghỉ** | MeMuse đang giữ nhịp cho tài khoản. Chờ, hoặc thêm tài khoản. |
+| `401 invalid_api_key` trên máy khác trong LAN | Key thiếu, sai hoặc đã thu hồi. Tạo key mới ở trang API & Agent. |
+| Bấm Cập nhật mà báo không khớp mã băm | File tải về bị hỏng và đã bị bỏ. Thử lại, hoặc tải tay từ trang Releases. |
+| Giao diện trông cũ sau khi cập nhật | Nhấn **Ctrl+F5** để trình duyệt nạp lại. |
+
+## 11. Cho nhà phát triển
 
 ```bash
 git clone https://github.com/cogiday1212/memuse.git
 cd memuse
-node server.mjs          # Node >= 22.13, không cần npm install
+node server.mjs          # Node >= 22.13, không cần npm install; thêm --lan để chia sẻ LAN
 npm test                 # dùng thư mục tạm và cổng ngẫu nhiên
-npm run build:exe        # Windows x64, đã thử với Node 26.15: ra dist\MeMuse-<version>-win-x64.exe và .zip
+npm run build:exe        # Windows x64, đã thử với Node 26.15: ra dist\ bản Setup và bản portable
 ```
 
-Bước build đóng gói runtime Node cùng toàn bộ app vào một file (Node SEA). Nó tải công cụ `rcedit` một lần để gắn icon; thêm `--no-icon` để bỏ qua.
+Bước build đóng gói runtime Node cùng toàn bộ app vào một file (Node SEA). Nó tải công cụ `rcedit` một lần để gắn icon; thêm `--no-icon` để bỏ qua. File Setup và file trong bản portable là cùng một chương trình: tên file có chữ `Setup` thì bấm đúp sẽ cài, có file `MeMuse.portable` bên cạnh thì chạy kiểu portable.
 
 | File | Vai trò |
 | --- | --- |
@@ -154,14 +321,15 @@ Bước build đóng gói runtime Node cùng toàn bộ app vào một file (Nod
 | `src/kameleo-bridge.mjs` · `src/native-browser-engine.mjs` | Tài khoản và trình duyệt: Chrome / Edge có sẵn qua CDP, hoặc Kameleo nếu bạn đã cài |
 | `src/muse-noise-channel.mjs` | Kênh trao đổi với Muse |
 | `src/request-guard.mjs` · `src/link-dispatch.mjs` | Chặn nguồn lạ, quyền của key, PIN duyệt |
+| `src/updater.mjs` | Kiểm tra bản mới và tự cập nhật |
 | `src/db.mjs` | SQLite |
-| `public/` | Giao diện |
-| `build/` | Launcher và script build exe |
+| `public/` | Giao diện (`studio.*` và `import.*` là hai trang chính) |
+| `build/` | Launcher (cài đặt, cài đè, sao lưu) và script build |
 | `tests/` | `npm test` |
 
 ## Ghi công
 
-MeMuse học từ nhiều dự án mã nguồn mở quanh Muse, trong đó có [Muse4AI](https://github.com/andrew-babo/muse4ai) (API của MeMuse tương thích với `/v1/jobs` của nó). Danh sách đầy đủ và điều MeMuse lấy từ mỗi dự án nằm ở tab **Quant Risk & Ma Trận** trong ứng dụng và trong [`src/repo-matrix.mjs`](src/repo-matrix.mjs).
+MeMuse học từ nhiều dự án mã nguồn mở quanh Muse, trong đó có [Muse4AI](https://github.com/andrew-babo/muse4ai) (API của MeMuse tương thích với `/v1/jobs` của nó). Danh sách đầy đủ và điều MeMuse lấy từ mỗi dự án nằm ở tab **Quant Risk & Ma Trận** của trang Cài đặt và trong [`src/repo-matrix.mjs`](src/repo-matrix.mjs).
 
 ## Giấy phép
 

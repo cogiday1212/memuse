@@ -152,8 +152,10 @@
     $("rad-local").checked = isLocal;
     $("rad-lan").checked = !isLocal;
     $("chk-require-key").checked = Boolean(data.requireApiKey);
-    $("access-mode-badge").textContent = isLocal ? "Chỉ máy này (127.0.0.1)" : "Mạng riêng (LAN / Tailscale)";
-    $("access-mode-badge").className = "chip " + (isLocal ? "" : "ok");
+    const lanReachable = !isLocal && data.lanOpen !== false;
+    $("access-mode-badge").textContent = lanReachable ? "Mạng riêng (LAN / Tailscale)" : "Chỉ máy này (127.0.0.1)";
+    $("access-mode-badge").className = "chip " + (lanReachable ? "ok" : "");
+    $("lan-closed-hint").hidden = data.lanOpen !== false;
     syncModeCards();
 
     const urls = [data.localUrl, ...(data.lanAddresses || [])].filter(Boolean);

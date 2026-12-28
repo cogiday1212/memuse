@@ -1707,7 +1707,7 @@ export class MuseGateway {
         if (!sub.ok) throw new Error(sub.data?.detail || `Muse4AI error (${sub.status})`);
         return { ok: true, engine: "muse4ai-bridge", ...sub.data };
       }
-      throw new Error("Chưa có tài khoản Muse sẵn sàng trong MeMuse. Mở tab Đăng Nhập ở trang chính để đăng nhập tài khoản của bạn.");
+      throw new Error("Chưa có tài khoản Muse sẵn sàng trong MeMuse. Mở trang Tài khoản để đăng nhập tài khoản của bạn.");
     }
 
     const safetyLimits = this.getSafetyLimits();

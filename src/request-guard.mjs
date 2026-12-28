@@ -54,9 +54,11 @@ const ADMIN_ROUTES = [
   /^\/api\/settings$/,
   /^\/api\/accounts\/bulk-action$/,
   /^\/api\/accounts\/interactive-login$/,
+  /^\/api\/accounts\/import-report$/,
   /^\/api\/agent-setup\/access$/,
   /^\/api\/agent-setup\/install-claude-skill$/,
   /^\/api\/approval\//,
+  /^\/api\/app\//,
   /^\/api\/kameleo\/export-team-pack$/,
   /^\/api\/proxies171\/export-local$/,
 ];

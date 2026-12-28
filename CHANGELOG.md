@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.8.0 — 2026-12-28
+
+### Mới
+
+- **Trang Tài khoản mới**, sáng và rõ: dán danh sách tài khoản, MeMuse tự nhận dạng từng dòng và cho xem trước (dòng nào đọc được, dòng nào trùng, tài khoản nào đã có) rồi mới chạy.
+- **Proxy theo từng tài khoản**: tài khoản ở dòng N dùng proxy ở dòng N. Thiếu hoặc sai một dòng proxy thì dừng lại báo, không ghép lệch.
+- **Báo cáo tài khoản lỗi**: ai chưa vào được và vì sao; chép danh sách, tải file .txt giữ nguyên dòng đã dán, hoặc đưa lại vào ô nhập để thử lại.
+- **Hai bản tải về**: bản cài đặt (`Setup`, có shortcut và gỡ được trong Settings) và bản portable (giải nén là chạy, dữ liệu nằm trong thư mục đó).
+- **Cập nhật không mất dữ liệu**: nút Cập nhật ngay trong ứng dụng (tải từ trang Releases, kiểm mã SHA-256); mở bản mới thì nó tự thay bản đang chạy; cơ sở dữ liệu được sao lưu trước khi một phiên bản mới chạy lần đầu.
+
+### Sửa
+
+- Thư viện media ở trang Cài đặt báo lỗi trên máy không cài Muse4AI.
+- Trang API & Agent liệt kê địa chỉ LAN và dùng nó cho mẫu cấu hình trong khi MeMuse chỉ nghe trên máy này.
+- Dòng không đọc được trong danh sách nhập không còn bị biến thành tài khoản rỗng.
+
+### Thay đổi
+
+- File tải về đổi tên: `MeMuse-<phiên bản>-Setup-win-x64.exe` và `MeMuse-<phiên bản>-portable-win-x64.zip`.
+- Lệnh mở cổng tường lửa dùng chung một tên luật ở mọi nơi.
+
 ## 1.7.2 — 2026-12-28
 
 ### Sửa

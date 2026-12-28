@@ -657,7 +657,7 @@
     if (view === "studio") $("#feed").scrollTop = 1e9;
   }
   $("#nav").append(...[["studio", "Studio"], ["queue", "Hàng chờ"], ["batch", "Hàng loạt"], ["library", "Thư viện"]].map(([v, t]) => el("a", { href: `#${v}`, "data-v": v }, icon(v), t, v === "queue" && el("span", { class: "n", hidden: true }))),
-    ...[["/accounts", "users", "Tài khoản"], ["/", "gear", "Cài đặt"], ["/guide.html", "book", "Hướng dẫn"]].map(([h, i, t]) => el("a", { href: h }, icon(i), t)));
+    ...[["/import.html", "users", "Tài khoản"], ["/", "gear", "Cài đặt"], ["/guide.html", "book", "Hướng dẫn"]].map(([h, i, t]) => el("a", { href: h }, icon(i), t)));
   $("#kinds").append(...["image", "video", "chat"].map((k) => el("button", { type: "button", "data-v": k, onclick: () => setKind(k) }, icon(k), KIND[k])));
   $("#btn-ref").append(icon("addimg"));
   $("#send").append(icon("up"));

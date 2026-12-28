@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -6,7 +7,8 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { createMeMuseApp, MEMUSE_VERSION } from "../server.mjs";
+import { createMeMuseApp, homeIdOf, MEMUSE_VERSION } from "../server.mjs";
+import { AppUpdater, compareVersions, readRelease } from "../src/updater.mjs";
 import { redactSecrets } from "../src/db.mjs";
 import { rankMusePoolQuant, analyzeQuantSeries } from "../src/quant-risk.mjs";
 import { buildMuseExtendMessage, museSandboxLocator, preparePromptWithDirectGuard, probeMediaBuffer } from "../src/muse-gateway.mjs";
@@ -76,6 +78,26 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     assert.equal(app.link.listTokens().length, 0);
     assert.equal((await fetch(`${base}/api/bootstrap-key`)).status, 404);
 
+    // A PC without Muse4AI installed (most users): the media library must still load. It once failed here only.
+    const realAppData = process.env.APPDATA;
+    process.env.APPDATA = path.join(tmpRoot, "no-muse4ai-here");
+    try {
+      const lib = await fetch(`${base}/api/media/library`);
+      assert.equal(lib.status, 200, JSON.stringify(await lib.clone().json()));
+      for (const route of ["/api/overview", "/api/accounts/manage", "/v1/status"]) {
+        assert.equal((await fetch(`${base}${route}`)).status, 200, route);
+      }
+    } finally {
+      if (realAppData === undefined) delete process.env.APPDATA;
+      else process.env.APPDATA = realAppData;
+    }
+
+    // This server listens on 127.0.0.1 only, so the setup page must not offer LAN addresses that would not answer.
+    const setup = await (await fetch(`${base}/api/agent-setup/info`)).json();
+    assert.equal(setup.lanOpen, false);
+    assert.deepEqual(setup.lanAddresses, []);
+    assert.equal(setup.localUrl, base);
+
     // First run, nobody signed in, no Muse4AI to fall back on: the error must say where to sign in.
     const noAccount = await fetch(`${base}/v1/jobs`, {
       method: "POST",
@@ -83,7 +105,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       body: JSON.stringify({ kind: "video", prompt: "x", account: "auto", request_id: "no-account-check" }),
     });
     assert.equal(noAccount.status, 400);
-    assert.match((await noAccount.json()).error, /tab Đăng Nhập/);
+    assert.match((await noAccount.json()).error, /trang Tài khoản/);
 
     const metrics = await (await fetch(`${base}/metrics`)).text();
     assert.match(metrics, /memuse_http_requests_total/);
@@ -356,6 +378,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     const storeUrl = "https://t.me/aloxstore_bot";
     const pub = path.join(PUBLIC_ROOT, "public");
     assert.ok(fs.readFileSync(path.join(pub, "studio.html"), "utf8").includes(storeUrl));
+    assert.ok(fs.readFileSync(path.join(pub, "import.html"), "utf8").includes(storeUrl));
     assert.ok(fs.readFileSync(path.join(pub, "store-link.js"), "utf8").includes(storeUrl));
     for (const page of ["index.html", "accounts.html", "api-agent.html", "guide.html"]) {
       const html = fs.readFileSync(path.join(pub, page), "utf8");
@@ -752,5 +775,169 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       body: JSON.stringify({ topic: "t", content: "c" }),
     });
     assert.equal(roWrite.status, 403);
+  });
+  await t.test("25. Import: preview, one proxy per account by line, and the failed-account report", async () => {
+    const post = async (url, body) => (await fetch(`${base}${url}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+    const text = ["# ghi chú, bị bỏ qua", "a@example.com|Pass1", "b@example.com:Pass2", "c@example.com|Pass3|JBSWY3DPEHPK3PXPJBSWY3DP", "dong nay khong doc duoc", "a@example.com|Pass1"].join("\n");
+
+    // Preview recognises each format, flags unreadable and duplicate lines, starts nothing and echoes no password.
+    const pv = await post("/api/accounts/import-preview", { text, proxyMode: "vpn_direct" });
+    assert.equal(pv.ok, true);
+    assert.deepEqual([pv.summary.lines, pv.summary.accounts, pv.summary.unrecognized, pv.summary.duplicates], [5, 4, 1, 1]);
+    assert.deepEqual(pv.accounts.map((r) => r.line), [1, 2, 3, 5]);
+    assert.equal(pv.accounts[2].has2fa, true);
+    assert.equal(pv.accounts[3].duplicateOfLine, 1);
+    assert.equal(pv.unrecognized[0].line, 4);
+    assert.equal(/Pass[123]/.test(JSON.stringify(pv)), false);
+    assert.equal(app.kameleo.getAutoLoginStatus().running, false);
+
+    // One proxy per account goes by line number: the account on line 5 gets the proxy on line 5.
+    const proxies = [1, 2, 3, 4, 5].map((n) => `10.0.0.${n}:800${n}:user${n}:secret${n}`);
+    const paired = await post("/api/accounts/import-preview", { text, proxyText: proxies.join("\n"), proxyMode: "paired" });
+    assert.equal(paired.ok, true);
+    assert.match(paired.accounts[0].proxy, /10\.0\.0\.1:8001/);
+    assert.match(paired.accounts[3].proxy, /10\.0\.0\.5:8005/);
+    assert.equal(paired.summary.withProxy, 4);
+    assert.equal(/secret\d/.test(JSON.stringify(paired)), false, "proxy passwords are masked in the preview");
+
+    // Too few proxies, or an unreadable one, stops the import instead of shifting the pairs.
+    const short = await post("/api/accounts/import-preview", { text, proxyText: proxies.slice(0, 3).join("\n"), proxyMode: "paired" });
+    assert.equal(short.ok, false);
+    assert.match(short.error, /dòng 5/);
+    const broken = await post("/api/accounts/import-preview", { text, proxyText: [proxies[0], "khong phai proxy", ...proxies.slice(2)].join("\n"), proxyMode: "paired" });
+    assert.equal(broken.ok, false);
+    assert.match(broken.error, /dòng proxy 2/);
+    assert.equal(broken.invalidProxies[0].line, 2);
+
+    // A proxy written on the account's own line always wins.
+    const own = assignProxyListToAccounts(
+      [{ line: 1, email: "x@example.com", proxy: "9.9.9.9:9000:u:p" }, { line: 2, email: "y@example.com" }],
+      "10.0.0.1:8001\n10.0.0.2:8002",
+      { pairByLine: true }
+    ).accounts;
+    assert.equal(own[0].proxy, "9.9.9.9:9000:u:p");
+    assert.equal(own[1].proxy, "10.0.0.2:8002");
+
+    // Lines nobody could read are skipped, not turned into empty accounts.
+    await assert.rejects(app.kameleo.autoLoginBatch({ text: "dong nay khong doc duoc", skipUnrecognized: true }), /Chưa dán danh sách/);
+
+    // Report: what failed and why. The .txt keeps the pasted lines of the accounts that did not get in, and only those.
+    const before = app.kameleo.autologinJob;
+    app.kameleo.autologinJob = {
+      running: false, startedAt: "2026-01-01T00:00:00.000Z", finishedAt: "2026-01-01T00:05:00.000Z", total: 3, done: 3, readyCount: 1, failedCount: 1, manualCount: 1,
+      items: [
+        { index: 1, line: 1, alias: "a", email: "a@example.com", status: "ready", note: "ok" },
+        { index: 2, line: 2, alias: "b", email: "b@example.com", status: "failed", note: "Sai mật khẩu" },
+        { index: 3, line: 3, alias: "c", email: "c@example.com", status: "needs_human_verification", note: "Phát hiện CAPTCHA" },
+      ],
+    };
+    app.kameleo._autologinLines = ["a@example.com|Pass1", "b@example.com:Pass2", "c@example.com|Pass3|JBSWY3DPEHPK3PXPJBSWY3DP"];
+    try {
+      const rep = await (await fetch(`${base}/api/accounts/import-report`)).json();
+      assert.deepEqual([rep.ready, rep.total, rep.failed.length, rep.needsAttention.length], [1, 3, 1, 1]);
+      assert.equal(rep.failed[0].name, "b@example.com");
+      assert.equal(rep.failed[0].reason, "Sai mật khẩu");
+      assert.equal(/Pass\d/.test(JSON.stringify(rep)), false, "the JSON report carries no pasted line");
+      const txt = await (await fetch(`${base}/api/accounts/import-report?format=txt`)).text();
+      assert.ok(txt.includes("b@example.com:Pass2") && txt.includes("c@example.com|Pass3|"));
+      assert.equal(txt.includes("a@example.com|Pass1"), false);
+      // The file can be pasted straight back: comment lines are skipped and exactly the two accounts come out.
+      const again = await post("/api/accounts/import-preview", { text: txt, proxyMode: "vpn_direct" });
+      assert.deepEqual([again.summary.accounts, again.summary.unrecognized], [2, 0]);
+    } finally {
+      app.kameleo.autologinJob = before;
+      app.kameleo._autologinLines = [];
+    }
+  });
+  await t.test("26. Updates: version order, checksum-verified download, file swap, and hand-over to a newer exe", async () => {
+    assert.deepEqual(
+      [compareVersions("1.8.0", "1.7.9"), compareVersions("1.8.0", "1.8.0"), compareVersions("1.8.0-dev", "1.8.0"), compareVersions("v1.10.0", "1.9.9"), compareVersions("1.8", "1.8.0")],
+      [1, 0, -1, 1, 0]
+    );
+
+    // A stand-in for the release page: one exe, its checksum file, and a switch to publish a wrong checksum.
+    const payload = Buffer.from("MZ stand-in exe " + "x".repeat(6000));
+    const goodSum = crypto.createHash("sha256").update(payload).digest("hex");
+    let publishedSum = goodSum;
+    const releases = http.createServer((req, res) => {
+      const self = `http://127.0.0.1:${releases.address().port}`;
+      if (req.url === "/latest") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({
+          tag_name: "v9.9.9", html_url: `${self}/page`, body: "Ghi chú bản 9.9.9",
+          assets: [
+            { name: "MeMuse-9.9.9-Setup-win-x64.exe", size: payload.length, browser_download_url: `${self}/exe` },
+            { name: "MeMuse-9.9.9-Setup-win-x64.exe.sha256.txt", size: 91, browser_download_url: `${self}/sum` },
+          ],
+        }));
+      }
+      if (req.url === "/exe") { res.writeHead(200, { "Content-Length": payload.length }); return res.end(payload); }
+      if (req.url === "/sum") return res.end(`${publishedSum}  MeMuse-9.9.9-Setup-win-x64.exe\n`);
+      res.writeHead(404);
+      res.end();
+    });
+    await new Promise((resolve) => releases.listen(0, "127.0.0.1", resolve));
+    const apiUrl = `http://127.0.0.1:${releases.address().port}/latest`;
+    const exe = path.join(tmpRoot, "MeMuse.exe");
+    fs.writeFileSync(exe, "the running exe");
+    try {
+      let relaunched = null;
+      const up = new AppUpdater({ currentVersion: "1.8.0", exePath: exe, relaunch: (p) => { relaunched = p; }, apiUrl });
+      const seen = await up.check();
+      assert.deepEqual([seen.latest, seen.hasUpdate, seen.selfUpdate, seen.asset.name], ["9.9.9", true, true, "MeMuse-9.9.9-Setup-win-x64.exe"]);
+
+      // A download that does not match the published checksum is thrown away; the running exe is left alone.
+      publishedSum = "0".repeat(64);
+      await assert.rejects(up.install(), /không khớp mã băm/);
+      assert.equal(fs.readFileSync(exe, "utf8"), "the running exe");
+      assert.equal(fs.existsSync(`${exe}.download`), false);
+      assert.equal(relaunched, null);
+      assert.equal(up.status().progress.state, "failed");
+
+      // A matching one replaces the exe, keeps the old file aside and asks for the restart.
+      publishedSum = goodSum;
+      const done = await up.install();
+      assert.equal(done.progress.state, "restarting");
+      assert.ok(fs.readFileSync(exe).equals(payload));
+      assert.equal(fs.readFileSync(`${exe}.old`, "utf8"), "the running exe");
+      assert.equal(relaunched, exe);
+
+      // Nothing to do when already on that version, and no update when started from source.
+      await assert.rejects(new AppUpdater({ currentVersion: "9.9.9", exePath: exe, relaunch: () => {}, apiUrl }).install(), /bản mới nhất/);
+      await assert.rejects(new AppUpdater({ currentVersion: "1.0.0", apiUrl }).install(), /không phải file MeMuse\.exe/);
+
+      // Without a custom address, files are accepted only from this project's own release page.
+      const strict = new AppUpdater({ currentVersion: "1.0.0", exePath: exe, relaunch: () => {} });
+      strict.latest = readRelease({ tag_name: "v9.9.9", assets: [
+        { name: "MeMuse-9.9.9-Setup-win-x64.exe", browser_download_url: "https://downloads.example/MeMuse.exe" },
+        { name: "MeMuse-9.9.9-Setup-win-x64.exe.sha256.txt", browser_download_url: "https://downloads.example/sum.txt" },
+      ] });
+      strict.check = async () => strict.status();
+      await assert.rejects(strict.install(), /không thuộc trang phát hành/);
+
+      // The routes: anyone on this PC may look; this copy runs from source, so it only offers the download page.
+      app.updater.apiUrl = apiUrl;
+      const st = await (await fetch(`${base}/api/app/update?refresh=1`)).json();
+      assert.deepEqual([st.current, st.latest, st.hasUpdate, st.selfUpdate], [MEMUSE_VERSION, "9.9.9", true, false]);
+      assert.equal((await fetch(`${base}/api/app/update`, { method: "POST" })).status, 202);
+    } finally {
+      await new Promise((resolve) => releases.close(resolve));
+    }
+
+    // Hand-over to a newer exe: only without a key, and only for the copy that owns the same data folder.
+    assert.equal(app.homeId, homeIdOf(dataDir));
+    let asked = 0;
+    app.hooks.onShutdownRequest = () => { asked += 1; };
+    const shut = (body, headers = {}) => fetch(`${base}/api/app/shutdown`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+    try {
+      assert.equal((await shut({ home: "another-data-folder" })).status, 409);
+      assert.equal((await shut({ home: app.homeId }, { "x-api-key": "mmk_some_agent_key" })).status, 403);
+      assert.equal(asked, 0);
+      assert.equal((await shut({ home: app.homeId })).status, 200);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      assert.equal(asked, 1);
+    } finally {
+      app.hooks.onShutdownRequest = null;
+    }
   });
 });

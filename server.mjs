@@ -141,8 +141,9 @@ export function createMeMuseApp({
       req.on("data", (chunk) => {
         total += chunk.length;
         if (total > maxBytes) {
-          reject(new Error("Payload Too Large"));
-          req.destroy();
+          // Drop the rest but keep the socket, so the caller gets the 413 answer.
+          chunks.length = 0;
+          reject(Object.assign(new Error("Payload Too Large"), { statusCode: 413, code: "PAYLOAD_TOO_LARGE" }));
           return;
         }
         chunks.push(chunk);
@@ -156,11 +157,16 @@ export function createMeMuseApp({
     return readRawBody(req, maxBytes).then((buf) => {
       const raw = buf.toString("utf8");
       if (!raw) return {};
+      let parsed;
       try {
-        return JSON.parse(raw);
+        parsed = JSON.parse(raw);
       } catch {
-        return { _raw: raw };
+        throw Object.assign(new Error("Request body is not valid JSON"), { statusCode: 400, code: "INVALID_JSON" });
       }
+      if (parsed === null || typeof parsed !== "object") {
+        throw Object.assign(new Error("Request body must be a JSON object"), { statusCode: 400, code: "INVALID_JSON" });
+      }
+      return parsed;
     });
   }
 
@@ -174,10 +180,11 @@ export function createMeMuseApp({
     const range = req.headers.range;
 
     if (range) {
-      const m = range.match(/bytes=(\d+)-(\d*)/);
-      if (m) {
-        const start = parseInt(m[1], 10);
-        const end = m[2] ? parseInt(m[2], 10) : stat.size - 1;
+      const m = range.match(/^bytes=(\d*)-(\d*)$/);
+      if (m && (m[1] || m[2])) {
+        // "bytes=-10" means the last 10 bytes; an end past the file is cut to the last byte.
+        const start = m[1] ? parseInt(m[1], 10) : Math.max(0, stat.size - parseInt(m[2], 10));
+        const end = m[1] && m[2] ? Math.min(parseInt(m[2], 10), stat.size - 1) : stat.size - 1;
         if (start >= stat.size || start > end) {
           res.writeHead(416, { "Content-Range": `bytes */${stat.size}` });
           return res.end();
@@ -821,14 +828,24 @@ export function createMeMuseApp({
   }
 
   const server = http.createServer(async (req, res) => {
+    // HEAD is answered like GET; Node leaves the body out by itself.
+    if (req.method === "HEAD") req.method = "GET";
     link.metrics.httpRequestsTotal += 1;
-    const urlObj = new URL(req.url || "/", "http://127.0.0.1");
+    // Outside the try below, so a malformed address must not throw: that would stop the whole server.
+    let urlObj;
+    try {
+      urlObj = new URL(String(req.url || "/").startsWith("/") ? `http://127.0.0.1${req.url}` : req.url, "http://127.0.0.1");
+    } catch {
+      return sendJson(res, 400, { ok: false, error: "Malformed address" });
+    }
     const pathname = urlObj.pathname;
 
     const source = checkRequestSource(req.headers, pathname);
     if (!source.allowed) {
       return sendJson(res, 403, { ok: false, error: `Request blocked: ${source.reason}`, code: source.reason });
     }
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
     if (source.corsOrigin) {
       res.setHeader("Access-Control-Allow-Origin", source.corsOrigin);
       res.setHeader("Vary", "Origin");
@@ -2179,6 +2196,15 @@ export function createMeMuseApp({
         if ("muse4aiFallback" in body && typeof body.muse4aiFallback !== "boolean") {
           return sendJson(res, 400, { ok: false, error: "muse4aiFallback must be true or false" });
         }
+        if ("requireApiKey" in body && typeof body.requireApiKey !== "boolean") {
+          return sendJson(res, 400, { ok: false, error: "requireApiKey must be true or false" });
+        }
+        if ("runtimeMode" in body && !["auto", "native", "kameleo"].includes(body.runtimeMode)) {
+          return sendJson(res, 400, { ok: false, error: "runtimeMode must be auto, native or kameleo" });
+        }
+        if (body.browserPath && !(typeof body.browserPath === "string" && fs.existsSync(body.browserPath) && fs.statSync(body.browserPath).isFile())) {
+          return sendJson(res, 400, { ok: false, error: "Không tìm thấy trình duyệt ở đường dẫn này." });
+        }
         for (const [k, v] of Object.entries(body)) {
           if (["persona", "muse4ai", "muse4aiFallback", "backupLlm", "channels", "requireApiKey", "runtimeMode", "browserPath", "kameleo"].includes(k)) {
             db.setSetting(k, v);
@@ -2307,6 +2333,10 @@ export async function stopMeMuseServer(app, timeoutMs = 4000) {
 /** Ctrl+C, closing the console window, or a service stop: shut down cleanly once. */
 export function stopOnExitSignals(app) {
   let stopping = false;
+  // One failed background task must not take every running job down with it.
+  process.on("unhandledRejection", (err) => {
+    try { app.db.log("app", "unhandled_rejection", String(err?.stack || err).slice(0, 800), "error"); } catch {}
+  });
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) {
     process.on(signal, async () => {
       if (stopping) return;

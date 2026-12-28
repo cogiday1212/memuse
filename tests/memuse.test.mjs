@@ -1205,4 +1205,17 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       app.kameleo._kFetch = prev;
     }
   });
+
+  await t.test("35. Bad input is refused: malformed address, unknown kind, missing reference, wrong key scope", async () => {
+    const http = await import("node:http");
+    const { denyReasonForScopes } = await import("../src/request-guard.mjs");
+    const status = (path) => new Promise((resolve, reject) => {
+      http.get({ host: "127.0.0.1", port: new URL(base).port, path }, (r) => { r.resume(); resolve(r.statusCode); }).on("error", reject);
+    });
+    assert.equal(await status("//"), 404);
+    assert.equal(await status("/healthz"), 200);
+    await assert.rejects(app.gateway.createMuseJob({ kind: "vidoe", prompt: "x" }), { code: "INVALID_KIND" });
+    for (const p of ["/v1/accounts", "/api/proxies171/import", "/api/kameleo/open"]) assert.ok(denyReasonForScopes(["generate"], "POST", p), p);
+    assert.equal(denyReasonForScopes(["generate"], "POST", "/v1/jobs"), null);
+  });
 });

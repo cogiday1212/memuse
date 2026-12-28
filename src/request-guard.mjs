@@ -59,8 +59,21 @@ const ADMIN_ROUTES = [
   /^\/api\/agent-setup\/install-claude-skill$/,
   /^\/api\/approval\//,
   /^\/api\/app\//,
+  /^\/api\/logs$/,
+  /^\/api\/smvmail\//,
+  /^\/api\/channels\/notify$/,
   /^\/api\/kameleo\/export-team-pack$/,
   /^\/api\/proxies171\/export-local$/,
+];
+
+// Reading these is fine for any key; changing accounts, proxies or this PC is the owner's job.
+const ADMIN_WRITES = [
+  /^\/api\/kameleo\//,
+  /^\/api\/proxies171\//,
+  /^\/api\/winops\//,
+  /^\/api\/memory\/forget$/,
+  /^\/api\/safety-limits$/,
+  /^\/v1\/accounts(?:\/|$)/,
 ];
 
 /** Returns null when the key's scopes allow the route, otherwise the reason. */
@@ -69,8 +82,7 @@ export function denyReasonForScopes(scopes, method, pathname) {
   const isRead = method === "GET" || method === "HEAD";
   const isAdminRoute =
     ADMIN_ROUTES.some((re) => re.test(pathname)) ||
-    (!isRead && pathname === "/api/safety-limits") ||
-    (method === "DELETE" && /^\/v1\/accounts\//.test(pathname));
+    (!isRead && ADMIN_WRITES.some((re) => re.test(pathname)));
   if (isAdminRoute) return "Admin scope required";
   if (!isRead && !["generate", "chat", "mcp"].some((s) => scopes.includes(s))) {
     return "Write scope (generate/chat/mcp) required";

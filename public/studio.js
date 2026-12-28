@@ -246,6 +246,7 @@
         });
         const j = r.jobs?.[0];
         if (!j?.id) throw new Error(tx("Máy chủ không trả về mã job."));
+        if (r.prompt_truncated) toast(tx("Mô tả quá dài nên phần cuối bị cắt. Muse nhận tối đa 4.000 ký tự cho ảnh và video."), true);
         applyJob(it, j);
       }
     } catch (e) {

@@ -19,7 +19,7 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 **Tiếng Việt** · [English](docs/README-en.md) · [简体中文](docs/README-zh.md) · [日本語](docs/README-ja.md)
 
 ![license MIT](https://img.shields.io/badge/license-MIT-2D664D?style=flat-square)
-![version 1.11.1](https://img.shields.io/badge/version-1.11.1-B4762B?style=flat-square)
+![version 1.12.0](https://img.shields.io/badge/version-1.12.0-B4762B?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 ![0 npm dependencies](https://img.shields.io/badge/npm%20dependencies-0-5F5A52?style=flat-square)
 
@@ -49,22 +49,22 @@ Vào trang [Releases](https://github.com/cogiday1212/memuse/releases/latest). C�
 
 | Bản | File | Hợp với |
 | --- | --- | --- |
-| **Cài đặt** | `MeMuse-1.11.1-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
-| **Portable** | `MeMuse-1.11.1-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
+| **Cài đặt** | `MeMuse-1.12.0-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
+| **Portable** | `MeMuse-1.12.0-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
 
 Máy cần **Windows 10 / 11 (64-bit)** và **Google Chrome, Microsoft Edge hoặc Brave** (Edge có sẵn trên Windows). Không cần cài Node.js hay bất cứ thứ gì khác.
 
 Muốn chắc file tải về còn nguyên vẹn, so mã SHA-256 với file `.sha256.txt` cùng tên trên trang Releases:
 
 ```bat
-certutil -hashfile MeMuse-1.11.1-Setup-win-x64.exe SHA256
+certutil -hashfile MeMuse-1.12.0-Setup-win-x64.exe SHA256
 ```
 
 ## 2. Cài đặt và mở lần đầu
 
 **Bản cài đặt**
 
-1. Bấm đúp `MeMuse-1.11.1-Setup-win-x64.exe`.
+1. Bấm đúp `MeMuse-1.12.0-Setup-win-x64.exe`.
 2. File chưa ký số nên Windows hiện cảnh báo SmartScreen. Bấm **More info**, rồi **Run anyway**.
 3. Một cửa sổ đen hiện ra, ghi rõ sẽ cài vào đâu. Nhấn **Enter** để cài (đóng cửa sổ nếu muốn huỷ).
 4. Cài xong, MeMuse tự mở. Lần sau mở bằng shortcut **MeMuse** trên Desktop.
@@ -230,7 +230,7 @@ claude mcp add --transport http memuse http://127.0.0.1:47899/mcp
 { "mcpServers": { "memuse": { "url": "http://127.0.0.1:47899/mcp" } } }
 ```
 
-Trang **Cài đặt › Kết nối công cụ AI** (`/api-agent`) có sẵn đoạn cấu hình để chép cho Claude Code, Cursor, Codex, Cline, n8n và SDK; ở đó bạn cũng tạo và thu hồi key `mmk_…`. Ba mức quyền: chỉ xem, tạo và huỷ, toàn quyền.
+Trang **Cài đặt › Kết nối công cụ AI** (`/api-agent`) có sẵn đoạn cấu hình để chép cho Claude Code, Cursor, Codex, Cline, n8n và SDK; ở đó bạn cũng tạo và thu hồi key `mmk_…`. Ba mức quyền: chỉ xem, tạo và huỷ, toàn quyền. Thêm tài khoản, đổi proxy, mở trình duyệt trên máy chủ và đọc nhật ký cần key toàn quyền.
 
 Tạo media bằng API gốc:
 

@@ -303,6 +303,13 @@ export function preparePromptWithDirectGuard(prompt, { kind = "chat", referenceC
 /**
  * Implements `muse2api` v1.6.19 7 MiB FFmpeg pre-compression budget across multiple reference images.
  */
+/** Checks the first bytes: PNG, JPEG, GIF, BMP, WebP, TIFF, WebM/MKV, MP4/MOV/HEIC/AVIF. */
+function looksLikeMedia(buf) {
+  const hex = buf.subarray(0, 4).toString("hex");
+  return /^(?:89504e47|ffd8ff|47494638|424d|49492a00|4d4d002a|1a45dfa3)/.test(hex) ||
+    buf.toString("latin1", 8, 12) === "WEBP" || buf.toString("latin1", 4, 8) === "ftyp";
+}
+
 export function precompressReferenceImageBuffer(buf, mime = "image/png", perImageMaxBytes = SAFE_INLINE_REF_BUDGET_BYTES) {
   if (!Buffer.isBuffer(buf)) throw new Error("Invalid reference buffer");
   if (buf.length <= perImageMaxBytes && mime !== "image/webp") {
@@ -959,6 +966,9 @@ export class MuseGateway {
     if (!Buffer.isBuffer(rawBuf) || !rawBuf.length) {
       throw new Error("Reference buffer empty or invalid");
     }
+    if (/^(?:image|video)\//i.test(detectedMime) && !looksLikeMedia(rawBuf)) {
+      throw Object.assign(new Error("Reference is not a readable image or video file"), { statusCode: 400, code: "INVALID_REFERENCE" });
+    }
 
     let finalBuf = rawBuf;
     let finalMime = detectedMime;
@@ -1224,7 +1234,7 @@ export class MuseGateway {
 
   cancelMuseJob(jobId) {
     const row = this.memuseDb.db.prepare("SELECT * FROM muse_jobs WHERE id = ?").get(jobId);
-    if (!row) throw new Error(`Job not found: ${jobId}`);
+    if (!row) throw Object.assign(new Error(`Job not found: ${jobId}`), { statusCode: 404 });
     if (["queued", "running"].includes(row.status)) {
       this.memuseDb.db
         .prepare("UPDATE muse_jobs SET status = 'cancelled', version = version + 1, updated_at = ? WHERE id = ?")
@@ -1659,8 +1669,9 @@ export class MuseGateway {
     const reqId = String(body.request_id || body.idempotency_key || headerIdempotencyKey || "").trim();
     if (reqId) {
       const existing = this.memuseDb.db
-        .prepare("SELECT * FROM muse_jobs WHERE request_id = ? ORDER BY created_at ASC")
-        .all(reqId);
+        // repeat > 1 stores the id as "id#1" … "id#4"
+        .prepare("SELECT * FROM muse_jobs WHERE request_id IN (?, ?, ?, ?, ?) ORDER BY created_at ASC, request_id ASC")
+        .all(reqId, `${reqId}#1`, `${reqId}#2`, `${reqId}#3`, `${reqId}#4`);
       if (existing.length) {
         return {
           ok: true,
@@ -1671,7 +1682,10 @@ export class MuseGateway {
       }
     }
 
-    const kind = ["image", "video", "chat"].includes(body.kind) ? body.kind : body.kind === "anh" ? "image" : "video";
+    if (body.kind != null && !["image", "video", "chat", "anh"].includes(body.kind)) {
+      throw Object.assign(new Error(`Unknown kind "${String(body.kind).slice(0, 40)}". Use video, image or chat.`), { statusCode: 400, code: "INVALID_KIND" });
+    }
+    const kind = body.kind === "anh" ? "image" : body.kind || "video";
     const repeat = Math.max(1, Math.min(4, Number(body.repeat) || 1));
     const preferredAccount = body.account || "auto";
 
@@ -1747,6 +1761,13 @@ export class MuseGateway {
       throw this._noReadyAccountError(preferredAccount);
     }
 
+    const missingRefs = refIds.filter((id) => !this._resolveReferenceFilePaths([id]).length);
+    if (missingRefs.length) {
+      throw Object.assign(new Error(`Reference not found: ${missingRefs.join(", ").slice(0, 200)}. Upload it again with POST /v1/references.`), { statusCode: 400, code: "REFERENCE_NOT_FOUND" });
+    }
+    const maxPrompt = kind === "chat" ? 32000 : 4000;
+    const truncated = finalPrompt.length > maxPrompt;
+
     const safetyLimits = this.getSafetyLimits();
     if (!body.conversation_id && preferredAccount && preferredAccount !== "auto") {
       const targetLc = String(localAcc.alias || preferredAccount).toLowerCase();
@@ -1807,7 +1828,12 @@ export class MuseGateway {
       });
     }
 
-    return { ok: true, engine: "memuse-native", jobs: createdJobs };
+    return {
+      ok: true,
+      engine: "memuse-native",
+      jobs: createdJobs,
+      ...(truncated ? { prompt_truncated: true, warnings: [`Prompt has ${finalPrompt.length} characters; Muse takes ${maxPrompt}, the rest was cut.`] } : {}),
+    };
   }
 
   _runNativeJobAsync({ jobId, kind, prompt, accountAlias, initialProxyKey = "", allowFailover = false, execMode = "auto", refIds, conversationId, resumeOnly = false, existingConversationId = null, headless }) {

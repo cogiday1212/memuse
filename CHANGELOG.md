@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.12.0 — 2026-12-28
+
+Đợt soát 101 câu hỏi kiểm tra tự động.
+
+### Sửa
+
+- **Một địa chỉ dị dạng (`//`) làm sập cả máy chủ.** Nên cập nhật nếu bạn mở MeMuse cho mạng LAN.
+- Gửi `kind` sai chính tả bị âm thầm đổi thành video và tốn hạn mức. Giờ bị từ chối.
+- Ảnh tham chiếu không tồn tại bị bỏ qua, video vẫn chạy mà thiếu ảnh. Giờ báo lỗi trước khi gửi. Tệp không phải ảnh hay video cũng bị từ chối.
+- Mô tả quá 4.000 ký tự bị cắt mà không báo. Giờ có cảnh báo trong Studio và trong API (`prompt_truncated`).
+- Gửi lại cùng `request_id` với `repeat` lớn hơn 1 tạo lượt trùng.
+- Tải một phần file: đầu cuối vượt quá file làm máy khách treo, `bytes=-10` trả sai phần.
+- Nhận đúng câu Muse báo chặn an toàn, đang bận và lỗi hai lần.
+- JSON hỏng, dữ liệu quá lớn, huỷ lượt không tồn tại trả đúng mã 400, 413, 404. HEAD hoạt động.
+- Cài đặt từ chối chế độ trình duyệt lạ và đường dẫn không tồn tại.
+
+### Bảo mật
+
+- **Key "tạo và huỷ" không còn thêm tài khoản, đổi proxy, mở trình duyệt trên máy chủ, đọc nhật ký hay hộp thư.** Các việc này cần key toàn quyền.
+- Trang có thêm header chống nhúng và chống đoán kiểu file.
+
 ## 1.11.1 — 2026-12-28
 
 ### Sửa

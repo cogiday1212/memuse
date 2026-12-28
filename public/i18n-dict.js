@@ -373,6 +373,8 @@ window.MEMUSE_DICT = (() => {
     ["Chưa dán danh sách proxy nào (chế độ chỉ dùng list proxy dán)", "No proxy list was pasted (this mode only uses the pasted list)", "尚未粘贴代理列表（此模式只使用粘贴的列表）", "プロキシ一覧が貼り付けられていません（このモードは貼り付けた一覧だけを使います）"],
     ["Đang có 1 phiên Kameleo auto-login chạy — vui lòng chờ xong", "An import is already running: please wait for it to finish", "已有导入正在进行，请等待完成", "インポートを実行中です。完了までお待ちください"],
 
+    ["Mô tả quá dài nên phần cuối bị cắt. Muse nhận tối đa 4.000 ký tự cho ảnh và video.", "The prompt is too long, so its end was cut. Muse takes up to 4,000 characters for images and videos.", "描述过长，末尾已被截断。Muse 的图片和视频描述最多 4,000 个字符。", "説明が長すぎるため末尾が切り捨てられました。画像と動画の説明は最大 4,000 文字です。"],
+    ["Không tìm thấy trình duyệt ở đường dẫn này.", "No browser was found at this path.", "此路径下找不到浏览器。", "このパスにブラウザーが見つかりません。"],
     // ----- Các trang nâng cao: Cài đặt, Tài khoản nâng cao, API & Agent, Hướng dẫn -----
     ["MeMuse: Cài đặt", "MeMuse: Settings", "MeMuse：设置", "MeMuse：設定"],
     ["Đăng nhập", "Sign-in", "登录", "ログイン"],

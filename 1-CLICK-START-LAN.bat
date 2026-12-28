@@ -10,7 +10,7 @@ if exist "%~dp0MeMuse.exe" (
 )
 where node >nul 2>nul
 if errorlevel 1 (
-  echo [ERROR] Neither MeMuse.exe nor Node.js was found. Get Node 22.5 or newer from https://nodejs.org/
+  echo [ERROR] Neither MeMuse.exe nor Node.js was found. Get Node 22.13 or newer from https://nodejs.org/
   pause
   exit /b 1
 )

@@ -5,7 +5,7 @@ description: Dùng và bảo trì MeMuse, studio local tại http://127.0.0.1:47
 
 # MeMuse
 
-Server Node thuần (>= 22.5, không có gói npm), dữ liệu SQLite. Số tài khoản, hàng đợi và phiên bản thay đổi liên tục: luôn đọc từ API, không lấy từ tài liệu.
+Server Node thuần (>= 22.13, không có gói npm), dữ liệu SQLite. Số tài khoản, hàng đợi và phiên bản thay đổi liên tục: luôn đọc từ API, không lấy từ tài liệu.
 
 - Sửa code, chạy test, khởi động lại: đọc [references/maintain.md](references/maintain.md) trước.
 - Endpoint ngoài luồng tạo media, tham số đầy đủ: đọc [references/api.md](references/api.md).

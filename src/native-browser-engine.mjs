@@ -2,7 +2,7 @@
  * MeMuse — Pure-Node Native Browser CDP Engine.
  *
  * Runs isolated per-account Chrome / Microsoft Edge / Brave / Chromium profiles
- * directly via built-in Node 22.5+ `globalThis.WebSocket` over `--remote-debugging-port`
+ * directly via built-in Node 22+ `globalThis.WebSocket` over `--remote-debugging-port`
  * — ZERO Kameleo required, ZERO `npm install`, ZERO `playwright-core` required.
  */
 import childProcess from "node:child_process";
@@ -136,7 +136,7 @@ class CdpSession {
 
   async open(timeoutMs = 10000) {
     if (typeof globalThis.WebSocket !== "function") {
-      throw new Error("Node.js >= 22.5 (globalThis.WebSocket) is required for Native CDP Engine");
+      throw new Error("Node.js >= 22 (globalThis.WebSocket) is required for Native CDP Engine");
     }
     const ws = new globalThis.WebSocket(this.wsUrl);
     this.ws = ws;

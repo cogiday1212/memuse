@@ -5,7 +5,7 @@ cd /d "%~dp0"
 title MeMuse (this computer only, 127.0.0.1:47899)
 where node >nul 2>nul
 if errorlevel 1 (
-  echo [ERROR] Node.js is not installed. Get Node 22.5 or newer from https://nodejs.org/
+  echo [ERROR] Node.js is not installed. Get Node 22.13 or newer from https://nodejs.org/
   pause
   exit /b 1
 )

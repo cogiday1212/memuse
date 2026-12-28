@@ -140,7 +140,7 @@ Cập nhật chỉ là thay file exe mới; dữ liệu giữ nguyên. Gỡ bỏ
 ```bash
 git clone https://github.com/cogiday1212/memuse.git
 cd memuse
-node server.mjs          # Node >= 22.5, không cần npm install
+node server.mjs          # Node >= 22.13, không cần npm install
 npm test                 # dùng thư mục tạm và cổng ngẫu nhiên
 npm run build:exe        # Windows x64, đã thử với Node 26.15: ra dist\MeMuse-<version>-win-x64.exe và .zip
 ```

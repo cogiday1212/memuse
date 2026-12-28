@@ -1,5 +1,5 @@
 /**
- * MeMuse — Unified All-in-One Server (Zero npm dependencies, Node >= 22.5)
+ * MeMuse — Unified All-in-One Server (Zero npm dependencies, Node >= 22.13)
  * Default address: http://127.0.0.1:47899
  *
  * Exposes:

@@ -1,8 +1,8 @@
-# Draws build\memuse.ico: the dark rounded square with a white "M" used as the logo mark in the Studio sidebar.
+# Draws public\favicon.ico (also the exe icon): the dark rounded square with a white "M" from the Studio sidebar.
 # Run once (the .ico is committed):  powershell -ExecutionPolicy Bypass -File build\make-icon.ps1
 Add-Type -AssemblyName System.Drawing
 
-$out = Join-Path $PSScriptRoot 'memuse.ico'
+$out = Join-Path (Split-Path $PSScriptRoot -Parent) 'public\favicon.ico'
 $sizes = 16, 24, 32, 48, 64, 128, 256
 $pngs = @()
 

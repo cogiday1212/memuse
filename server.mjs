@@ -2133,7 +2133,8 @@ export function createMeMuseApp({
 
 /**
  * Starts the server and prints the connection banner. Used by `node server.mjs` and by the Windows launcher.
- * The default host is this computer only; set MEMUSE_HOST=0.0.0.0 to share on the LAN (other PCs then need an mmk_* key).
+ * The default host is this computer only. To share on the LAN run `node server.mjs --lan` or set MEMUSE_HOST=0.0.0.0;
+ * other PCs then need an mmk_* key.
  */
 export function startMeMuseServer({
   port = Number(process.env.MEMUSE_PORT || 47899),
@@ -2198,7 +2199,7 @@ export function stopOnExitSignals(app) {
 
 // Run standalone when invoked directly
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
-  startMeMuseServer()
+  startMeMuseServer(process.argv.includes("--lan") ? { host: "0.0.0.0" } : {})
     .then(({ app }) => stopOnExitSignals(app))
     .catch((err) => {
       console.error(`[MeMuse] Could not start: ${err.message || err}`);

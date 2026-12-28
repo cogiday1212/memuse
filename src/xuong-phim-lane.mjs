@@ -1,7 +1,7 @@
 /**
  * MeMuse Film Production Lane & Durable Media QA Engine (`xuong-phim-muse` + `Muse-Chat-MCP` upgraded).
  *
- * Distills and upgrades the battle-tested algorithms from `the Muse-Chat-MCP manual`:
+ * Brings together what the `xuong-phim-muse` and `Muse-Chat-MCP` projects worked out:
  * 1. `MUSE_MANUAL.md` Measured Ground-Truth Specs & Golden Playbook:
  *    - Real ffprobe video specs (`704x1248`, `10.000s` fixed, `24fps`, `H.264 + AAC 24kHz`),
  *    - Real WebP image specs (`1600x1600` 1:1, `1152x2048` 9:16, max 4/turn),

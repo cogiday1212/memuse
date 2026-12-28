@@ -36,8 +36,13 @@ const HELP = `MeMuse ${manifest.version}
 function readArgs(argv) {
   const opts = { open: true, lan: false, portable: false, port: null, home: null, help: false, version: false };
   for (let i = 0; i < argv.length; i++) {
-    const [name, inline] = argv[i].split("=", 2);
-    const value = () => (inline !== undefined ? inline : argv[++i]);
+    const eq = argv[i].indexOf("=");
+    const name = eq > 0 ? argv[i].slice(0, eq) : argv[i];
+    const value = () => {
+      const v = eq > 0 ? argv[i].slice(eq + 1) : argv[++i];
+      if (v === undefined || v === "") throw new Error(`${name} cần một giá trị\n\n${HELP}`);
+      return v;
+    };
     if (name === "--no-open") opts.open = false;
     else if (name === "--lan") opts.lan = true;
     else if (name === "--portable") opts.portable = true;
@@ -62,6 +67,31 @@ function resolveHome(opts) {
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 
+/**
+ * A running copy leaves `.running-<pid>` in its app folder, so another copy never deletes files it is serving.
+ * Returns whether another live copy uses `dir`; markers left by copies that are gone are dropped on the way.
+ */
+function usedByAnotherCopy(dir) {
+  let names = [];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return false;
+  }
+  return names.some((name) => {
+    const m = /^\.running-(\d+)$/.exec(name);
+    if (!m || Number(m[1]) === process.pid) return false;
+    try {
+      process.kill(Number(m[1]), 0);
+      return true;
+    } catch (err) {
+      if (err.code === "EPERM") return true;
+      fs.rmSync(path.join(dir, name), { force: true }); // that copy is gone: drop its marker
+      return false;
+    }
+  });
+}
+
 /** Writes every packed file that is missing or changed, then removes app folders left by older versions. */
 function unpackApp(home) {
   const appRoot = path.join(home, "app");
@@ -80,15 +110,19 @@ function unpackApp(home) {
     fs.writeFileSync(target, Buffer.from(sea.getRawAsset(`app/${file.path}`)));
     written += 1;
   }
+  usedByAnotherCopy(appDir); // called for its clean-up of stale markers in our own folder
   for (const entry of fs.readdirSync(appRoot, { withFileTypes: true })) {
-    if (entry.isDirectory() && path.join(appRoot, entry.name) !== appDir) {
-      try {
-        fs.rmSync(path.join(appRoot, entry.name), { recursive: true, force: true });
-      } catch {
-        // still in use by another running copy: leave it
-      }
+    const dir = path.join(appRoot, entry.name);
+    if (!entry.isDirectory() || dir === appDir || usedByAnotherCopy(dir)) continue;
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // locked by something else: it is removed on a later start
     }
   }
+  const marker = path.join(appDir, `.running-${process.pid}`);
+  fs.writeFileSync(marker, "");
+  process.on("exit", () => fs.rmSync(marker, { force: true }));
   return { appDir, written };
 }
 
@@ -144,6 +178,11 @@ async function main() {
   if (running) {
     console.log(`MeMuse ${running.version} đang chạy sẵn tại ${localUrl}.`);
     if (opts.open) openBrowser(`${localUrl}/studio.html`);
+    if (running.version !== manifest.version) {
+      console.log(`\nFile bạn vừa mở là bản ${manifest.version}, chưa được dùng.`);
+      console.log("Để dùng bản này: đóng cửa sổ MeMuse đang chạy rồi mở lại file này.");
+      await waitForKey();
+    }
     return;
   }
 

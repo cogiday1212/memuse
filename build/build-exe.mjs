@@ -62,7 +62,7 @@ function prepareBaseExe() {
     };
     run(rcedit, [
       base,
-      "--set-icon", path.join(ROOT, "build", "memuse.ico"),
+      "--set-icon", path.join(ROOT, "public", "favicon.ico"),
       "--set-file-version", pkg.version,
       "--set-product-version", pkg.version,
       ...Object.entries(strings).flatMap(([k, v]) => ["--set-version-string", k, v]),

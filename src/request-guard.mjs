@@ -53,6 +53,7 @@ const ADMIN_ROUTES = [
   /^\/api\/link\/tokens(?:\/|$)/,
   /^\/api\/settings$/,
   /^\/api\/accounts\/bulk-action$/,
+  /^\/api\/accounts\/interactive-login$/,
   /^\/api\/agent-setup\/access$/,
   /^\/api\/agent-setup\/install-claude-skill$/,
   /^\/api\/approval\//,

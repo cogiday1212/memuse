@@ -3,52 +3,10 @@
  *
  * Designed for `https://smvmail.com/` (`name.country@smvmail.com` instant disposable inbox
  * at `https://smvmail.com/email/inbox?email=...`):
- * - Generates country-tagged disposable addresses (`<prefix><rand>.<cc>@smvmail.com`).
  * - Polls `/email/inbox?email=...` directly via lightweight HTTP fetch (and optional
  *   Playwright page fallback in the same browser context).
  * - Extracts 4-8 digit OTP verification codes or confirmation URLs cleanly.
  */
-import crypto from "node:crypto";
-
-const SMV_DOMAIN = "smvmail.com";
-
-export function generateSmvAddress({ prefix = "memuse", country = "us" } = {}) {
-  const cleanPrefix =
-    String(prefix || "memuse")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .slice(0, 14) || "memuse";
-  const cc =
-    String(country || "us")
-      .toLowerCase()
-      .replace(/[^a-z]/g, "")
-      .slice(0, 2) || "us";
-  const suffix = crypto.randomBytes(3).toString("hex");
-  return `${cleanPrefix}${suffix}.${cc}@${SMV_DOMAIN}`;
-}
-
-export function generateStrongPassword(length = 14) {
-  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-  const lower = "abcdefghijkmnopqrstuvwxyz";
-  const digits = "23456789";
-  const sym = "!@#$%";
-  const all = upper + lower + digits + sym;
-  const chars = [
-    upper[crypto.randomInt(upper.length)],
-    lower[crypto.randomInt(lower.length)],
-    digits[crypto.randomInt(digits.length)],
-    sym[crypto.randomInt(sym.length)],
-  ];
-  while (chars.length < Math.max(10, length)) {
-    chars.push(all[crypto.randomInt(all.length)]);
-  }
-  // Fisher-Yates shuffle
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = crypto.randomInt(i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-  return chars.join("");
-}
 
 /**
  * Extracts visible inbox text from Next.js SSR HTML (stripping scripts/styles/tags).

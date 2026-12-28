@@ -1,12 +1,12 @@
 {
   "name": "memuse",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "MeMuse — local Muse studio and OpenAI / Anthropic / MCP gateway for Windows. Zero npm dependencies. Not affiliated with Meta.",
   "type": "module",
   "main": "server.mjs",
   "scripts": {
     "start": "node server.mjs",
-    "start:lan": "node -e \"process.env.MEMUSE_HOST='0.0.0.0'; import('./server.mjs').then((m) => m.startMeMuseServer())\"",
+    "start:lan": "node server.mjs --lan",
     "test": "node --test tests/memuse.test.mjs tests/security.test.mjs",
     "build:exe": "node build/build-exe.mjs"
   },

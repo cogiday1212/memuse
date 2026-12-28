@@ -73,6 +73,9 @@ test("Request guard, key scopes and approval PIN", async (t) => {
     assert.equal((await call("GET", "/v1/status", { headers: ro })).status, 200);
     assert.equal((await post("/mcp", { jsonrpc: "2.0", id: 1, method: "tools/list" }, { headers: gen })).status, 200);
     assert.equal((await post("/api/settings", { requireApiKey: false }, { headers: gen })).status, 403);
+    // Opening a sign-in window on the owner's desktop is the owner's call, not an agent's.
+    assert.equal((await post("/api/accounts/interactive-login", {}, { headers: gen })).status, 403);
+    assert.equal((await call("GET", "/api/accounts/interactive-login", { headers: ro })).status, 403);
     assert.equal((await post("/api/link/tasks", { title: "x", command: "echo 1" }, { headers: gen })).status, 403);
     assert.equal((await post("/api/link/tasks", { title: "x", command: "echo 1" }, { headers: key("generate", "workspace") })).json.approval_state, "pending");
   });

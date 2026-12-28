@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.2 — 2026-12-28
+
+### Sửa
+
+- Mở một bản MeMuse mới trong lúc bản cũ đang chạy không còn xoá file của bản đang chạy; nếu khác phiên bản, MeMuse nói rõ file nào đang được dùng.
+- Trên mạng LAN, chỉ key quyền `admin` mới mở được cửa sổ đăng nhập trên máy chủ.
+- Chạy từ mã nguồn: `node server.mjs --lan` (và `npm run start:lan`) giờ cũng đóng trình duyệt khi thoát.
+- Dọn mã và file thừa; sửa câu hướng dẫn về vị trí `ffmpeg`.
+
 ## 1.7.1 — 2026-12-28
 
 ### Sửa

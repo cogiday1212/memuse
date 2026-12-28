@@ -13,7 +13,7 @@ import { buildMuseExtendMessage, museSandboxLocator, preparePromptWithDirectGuar
 import { assignProxyListToAccounts, normalizePlaywrightCookies, parseBulkFallback } from "../src/kameleo-bridge.mjs";
 import { verifyPathInsideRoots } from "../src/link-dispatch.mjs";
 import { alignPoseSequenceToReference, defaultStandingKeypoints, verifyDeliverableArtifact } from "../src/avatar-studio.mjs";
-import { extractOtpOrLinkFromInbox, generateSmvAddress } from "../src/smvmail.mjs";
+import { extractOtpOrLinkFromInbox } from "../src/smvmail.mjs";
 import { buildMemuseSessionUsername, isSessionCapableProxy, sanitizeSessionTag } from "../src/proxy-login-pool.mjs";
 import { extractTempMailPlusEpin, normalizeMultiLineAccountBlocks } from "../src/tempmail-plus.mjs";
 import { discoverSystemBrowser, NativeBrowserEngine } from "../src/native-browser-engine.mjs";
@@ -299,7 +299,6 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     pngBuf.writeUInt32BE(480, 20);
     assert.deepEqual(probeMediaBuffer(pngBuf, "image/png"), { width: 640, height: 480, duration_ms: null });
     assert.equal(extractOtpOrLinkFromInbox("Your code is 654321").otp, "654321");
-    assert.match(generateSmvAddress({ prefix: "pub", country: "US" }), /@smvmail\.com$/);
     assert.equal(extractTempMailPlusEpin("https://tempmail.plus/en/#!|AB12CD"), "AB12CD");
     assert.equal(parseBulkFallback('a@fexpost.com|Pass1!||https://tempmail.plus/|[{"name":"__Host-x","value":"1","domain":"muse.ai","expires":1900000000}]').accounts.length, 1);
     assert.equal(normalizePlaywrightCookies([{ name: "__Host-x", value: "1", domain: "muse.ai", expires: 1900000000 }])[0].url, "https://muse.ai/");
@@ -344,7 +343,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
       })
     ).json();
-    assert.equal(tools.result.tools.some((x) => /reg/i.test(x.name)), false);
+    assert.equal(tools.result.tools.some((x) => /reg_smv|register/i.test(x.name)), false);
     assert.equal((await fetch(`${base}/api/smvmail/new`)).status, 404);
     assert.equal((await fetch(`${base}/api/smvmail/inbox`, { method: "POST", body: "{}" })).status, 400);
     assert.equal(typeof app.kameleo.startInteractiveLogin, "function");

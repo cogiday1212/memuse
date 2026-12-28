@@ -16,7 +16,7 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 [Store](https://t.me/aloxstore_bot)
 
 ![license MIT](https://img.shields.io/badge/license-MIT-2D664D?style=flat-square)
-![version 1.7.1](https://img.shields.io/badge/version-1.7.1-B4762B?style=flat-square)
+![version 1.7.2](https://img.shields.io/badge/version-1.7.2-B4762B?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 ![0 npm dependencies](https://img.shields.io/badge/npm%20dependencies-0-5F5A52?style=flat-square)
 
@@ -24,11 +24,11 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 
 > MeMuse là dự án độc lập, **không liên kết với Meta hay Muse**. Nó làm việc trên tài khoản Muse của chính bạn; tuân theo điều khoản của Muse là trách nhiệm của bạn. MeMuse không tăng hạn mức và không vượt bước xác minh của Muse: gặp yêu cầu xác minh thì nó dừng và báo cho bạn.
 
-**English, in one paragraph.** MeMuse is a free, open-source Windows app that runs a local Muse studio and an OpenAI / Anthropic / MCP compatible gateway on your own PC and your own Muse account. Download `MeMuse-1.7.1-win-x64.exe` from [Releases](https://github.com/cogiday1212/memuse/releases/latest), double-click it, sign in to Muse in the window it opens, and create. The interface is in Vietnamese. Not affiliated with Meta.
+**English, in one paragraph.** MeMuse is a free, open-source Windows app that runs a local Muse studio and an OpenAI / Anthropic / MCP compatible gateway on your own PC and your own Muse account. Download `MeMuse-1.7.2-win-x64.exe` from [Releases](https://github.com/cogiday1212/memuse/releases/latest), double-click it, sign in to Muse in the window it opens, and create. The interface is in Vietnamese. Not affiliated with Meta.
 
 ## Bắt đầu nhanh
 
-1. **Tải.** Vào [Releases](https://github.com/cogiday1212/memuse/releases/latest), tải `MeMuse-1.7.1-win-x64.exe` (hoặc bản `.zip` nhỏ hơn, giải nén ra là có exe).
+1. **Tải.** Vào [Releases](https://github.com/cogiday1212/memuse/releases/latest), tải `MeMuse-1.7.2-win-x64.exe` (hoặc bản `.zip` nhỏ hơn, giải nén ra là có exe).
 2. **Mở.** Bấm đúp file exe. File chưa ký số nên Windows hiện cảnh báo SmartScreen: bấm **More info → Run anyway**. Trình duyệt tự mở `http://127.0.0.1:47899`.
 3. **Đăng nhập Muse.** Ở trang chính, mở tab **Đăng Nhập** rồi bấm **Mở Trình Duyệt Đăng Nhập Muse**. Một cửa sổ Chrome / Edge hiện ra; bạn đăng nhập như bình thường, MeMuse lưu phiên rồi tự đóng cửa sổ.
 4. **Tạo.** Mở **Tạo Video** (`/studio.html`), nhập mô tả, chọn Ảnh / Video / Hỏi đáp, bấm gửi. Xong thì xem, tải về hoặc nối dài video ngay trên trang.
@@ -40,7 +40,7 @@ Máy cần: **Windows 10 / 11 (x64)** và **Google Chrome, Microsoft Edge hoặc
 Muốn kiểm tra file tải về, so mã SHA-256 với file `.sha256.txt` đi kèm:
 
 ```bat
-certutil -hashfile MeMuse-1.7.1-win-x64.exe SHA256
+certutil -hashfile MeMuse-1.7.2-win-x64.exe SHA256
 ```
 
 ## Có gì bên trong
@@ -125,7 +125,7 @@ Cập nhật chỉ là thay file exe mới; dữ liệu giữ nguyên. Gỡ bỏ
 | `MeMuse.exe --port 48000` | Đổi cổng |
 | `MeMuse.exe --no-open` | Không tự mở trình duyệt |
 
-`ffmpeg` là tuỳ chọn (nén ảnh tham chiếu lớn, trộn âm thanh). MeMuse tìm nó trong `PATH` hoặc ở `bin\ffmpeg.exe` trong thư mục dữ liệu.
+`ffmpeg` là tuỳ chọn (nén ảnh tham chiếu lớn, trộn âm thanh). MeMuse tìm nó ở `%LOCALAPPDATA%\MeMuse\bin\ffmpeg.exe`, rồi tới `PATH`.
 
 ## Bảo mật
 

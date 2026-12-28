@@ -14,11 +14,9 @@
     <nav aria-label="Chính">
       <a href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Studio</a>
       <a href="/studio.html#queue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Hàng chờ</a>
-      <a href="/studio.html#batch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8.5 4.3L12 12.6 3.5 8.3zM4 12.4l8 4 8-4M4 16.2l8 4 8-4"/></svg>Hàng loạt</a>
       <a href="/studio.html#library"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="13" height="13" rx="2.5"/><path d="M4 8v9.5A2.5 2.5 0 0 0 6.500 20H16M8 15l3.500-3.500L17 17"/></svg>Thư viện</a>
       <a href="/import.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c1.900.8 3 2.600 3 4.900"/></svg>Tài khoản</a>
-      <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Cài đặt</a>
-      <a href="/guide.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg>Hướng dẫn</a>
+      <a href="/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Cài đặt</a>
     </nav>
     <div class="seg side-mode" role="group" aria-label="Màu giao diện">
       <button type="button" data-mode="0">Sáng</button><button type="button" data-mode="1">Tối</button>
@@ -30,13 +28,19 @@
   </aside>
 
 
-  <main class="view dash">
+  <main class="view dash narrow">
     <div class="head">
-      <div><h1>Hướng dẫn</h1><p>Kiểm tra máy đã sẵn sàng chưa, rồi bắt đầu trong ba bước.</p></div>
+      <div><a class="crumb" href="/">‹ Cài đặt</a><h1>Hướng dẫn</h1></div>
       <div class="head-acts"><span id="pill-ver" class="pill">--</span></div>
     </div>
-    
-    
+    <h2>Bắt đầu trong ba bước</h2>
+    <div class="card">
+      <ol class="steps">
+        <li data-i18n-html><b>Mở MeMuse.</b> Bấm đúp <code class="inline">MeMuse.exe</code>. Trình duyệt tự mở <code class="inline">http://127.0.0.1:47899</code>.</li>
+        <li data-i18n-html><b>Đăng nhập tài khoản Muse của bạn.</b> Mở trang <a href="/import.html">Tài khoản</a>. Một tài khoản: bấm <b>Đăng nhập 1 tài khoản</b>. Nhiều tài khoản: bấm <b>Nhập nhiều tài khoản</b> rồi dán danh sách.</li>
+        <li data-i18n-html><b>Tạo thử một video.</b> Mở <a href="/studio.html">Studio</a>, chọn <b>Video</b>, viết mô tả rồi nhấn Enter. Nên thử một bản trước khi chạy lô lớn.</li>
+      </ol>
+    </div>
 
     <div class="card">
       <h3><span>MeMuse đã sẵn sàng chưa?</span><button class="btn" id="btn-recheck">Kiểm lại</button></h3>
@@ -46,31 +50,8 @@
       </div>
     </div>
 
-    <h2>Bắt đầu trong ba bước</h2>
-    <div class="card">
-      <ol class="steps">
-        <li data-i18n-html><b>Mở MeMuse.</b> Bấm đúp <code class="inline">MeMuse.exe</code>. Trình duyệt tự mở <code class="inline">http://127.0.0.1:47899</code>.</li>
-        <li data-i18n-html><b>Đăng nhập tài khoản Muse của bạn.</b> Mở trang <a href="/import.html">Tài khoản</a>. Một tài khoản: bấm <b>Đăng nhập 1 tài khoản bằng trình duyệt</b>. Nhiều tài khoản: dán danh sách, chọn cách dùng proxy, xem trước rồi bấm <b>Bắt đầu nhập</b>.</li>
-        <li data-i18n-html><b>Tạo thử một video.</b> Mở <a href="/studio.html">Studio</a>, chọn <b>Video</b>, viết mô tả rồi nhấn Enter. Nên thử một bản trước khi chạy lô lớn.</li>
-      </ol>
-    </div>
-
-    <h2>Trang Cài đặt có gì</h2>
-    <div class="card">
-      <div class="tabguide">
-        <div data-i18n-html><b>Tổng quan:</b> tự mở cùng Windows, dùng Muse4AI hay không, tình trạng máy.</div>
-        <div data-i18n-html><b>Đăng nhập:</b> chọn trình duyệt, nhập proxy, tạo nhiều cảnh trên nhiều tài khoản.</div>
-        <div data-i18n-html><b>Hỏi đáp:</b> hỏi Muse, hoặc hỏi nhiều chủ đề cùng lúc.</div>
-        <div data-i18n-html><b>Âm nhạc:</b> soạn nhạc 5 track và xuất danh sách phát.</div>
-        <div data-i18n-html><b>Dựng cảnh và nhân vật:</b> chia cảnh từ lời thoại, căn dáng, kiểm tra file.</div>
-        <div data-i18n-html><b>Giao việc cho agent:</b> tạo việc và <b>duyệt bằng PIN</b> (bạn tự đặt, ít nhất 6 ký tự).</div>
-        <div data-i18n-html><b>Tài liệu và ghi nhớ:</b> thêm tài liệu, tìm bằng bốn thứ tiếng, lưu điều cần nhớ.</div>
-        <div data-i18n-html><b>Phân tích và nguồn mở:</b> phân tích rủi ro và các dự án MeMuse học hỏi.</div>
-      </div>
-    </div>
-
-    <h2>Kết nối công cụ AI</h2>
-    <div class="card">
+    <details class="card fold-card">
+      <summary><span>Kết nối công cụ AI</span></summary>
       <p>Trỏ công cụ của bạn vào:</p>
       <dl class="kv">
         <dt>OpenAI Base URL</dt><dd>http://127.0.0.1:47899/v1</dd>
@@ -81,24 +62,24 @@
         <dt>OpenAPI schema</dt><dd>http://127.0.0.1:47899/v1/openapi.json</dd>
       </dl>
       <p class="muted" data-i18n-html>Đặt <code class="inline">request_id</code> riêng và cố định cho từng cảnh: gửi lại cùng ID trả về lượt cũ. Mô tả video và ảnh bị cắt ở 4.000 ký tự, hỏi đáp ở 32.000.</p>
-    </div>
+    </details>
 
-    <h2>Dùng chung trong mạng LAN</h2>
-    <div class="card">
+    <details class="card fold-card">
+      <summary><span>Dùng chung trong mạng LAN</span></summary>
       <ol class="steps">
         <li data-i18n-html><b>Bật chia sẻ.</b> Mở bằng <code class="inline">MeMuse.exe --lan</code>, rồi chạy <code class="inline">1-CLICK-OPEN-FIREWALL-47899.bat</code> một lần.</li>
-        <li data-i18n-html><b>Tạo khoá</b> cho từng máy ở trang <a href="/api-agent">API &amp; Agent</a>. Trong LAN luôn cần khoá.</li>
+        <li data-i18n-html><b>Tạo khoá</b> cho từng máy ở trang <a href="/api-agent">Kết nối công cụ AI</a>. Trong LAN luôn cần khoá.</li>
         <li data-i18n-html><b>Máy khác mở</b> <code class="inline">http://&lt;IP máy này&gt;:47899/studio.html</code> và nhập khoá khi được hỏi.</li>
       </ol>
       <p class="muted" data-i18n-html>Thư mục <code class="inline">data</code> chứa mật khẩu và cookie dạng thô: <b>không</b> gửi cho ai.</p>
-    </div>
+    </details>
 
-    <h2>Lỗi thường gặp</h2>
-    <div class="card">
+    <details class="card fold-card">
+      <summary><span>Lỗi thường gặp</span></summary>
       <table>
         <thead><tr><th>Bạn thấy</th><th>Cách xử lý</th></tr></thead>
         <tbody>
-          <tr><td><code class="inline">401 invalid_api_key</code></td><td>Khoá thiếu, sai hoặc đã thu hồi. Tạo khoá mới ở trang API &amp; Agent.</td></tr>
+          <tr><td><code class="inline">401 invalid_api_key</code></td><td>Khoá thiếu, sai hoặc đã thu hồi. Tạo khoá mới ở trang Kết nối công cụ AI.</td></tr>
           <tr><td><code class="inline">403 insufficient_scope</code></td><td data-i18n-html>Khoá thiếu quyền. Tạo khoá có quyền <code class="inline">generate</code>.</td></tr>
           <tr><td><code class="inline">403 untrusted_origin/host</code></td><td data-i18n-html>Trang web lạ bị chặn. Nếu là trang của bạn, khai báo <code class="inline">MEMUSE_ALLOWED_ORIGINS</code> trước khi mở MeMuse.</td></tr>
           <tr><td><code class="inline">429 SAFETY_QUEUE_FULL</code></td><td data-i18n-html>Hàng chờ đầy. Chờ theo <code class="inline">Retry-After</code> rồi gửi lại.</td></tr>
@@ -108,7 +89,7 @@
           <tr><td>Giao diện trông cũ sau khi cập nhật</td><td data-i18n-html>Nhấn <b>Ctrl+F5</b>.</td></tr>
         </tbody>
       </table>
-    </div>
+    </details>
 
     <p class="muted">MeMuse chạy trên máy bạn, không liên kết với Meta hay Muse.</p>
   </main>

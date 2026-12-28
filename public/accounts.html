@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MeMuse: Tài khoản nâng cao</title>
+  <title>MeMuse: Quản lý tài khoản chi tiết</title>
   <link rel="stylesheet" href="/base.css" />
   <link rel="stylesheet" href="/styles.css" />
   <script>try { if (localStorage.getItem("memuse.studio.dark") === "1") document.documentElement.classList.add("dark"); } catch (e) {}</script>
@@ -14,11 +14,9 @@
     <nav aria-label="Chính">
       <a href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Studio</a>
       <a href="/studio.html#queue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Hàng chờ</a>
-      <a href="/studio.html#batch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8.5 4.3L12 12.6 3.5 8.3zM4 12.4l8 4 8-4M4 16.2l8 4 8-4"/></svg>Hàng loạt</a>
       <a href="/studio.html#library"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="13" height="13" rx="2.5"/><path d="M4 8v9.5A2.5 2.5 0 0 0 6.500 20H16M8 15l3.500-3.500L17 17"/></svg>Thư viện</a>
       <a href="/import.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c1.900.8 3 2.600 3 4.900"/></svg>Tài khoản</a>
       <a href="/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Cài đặt</a>
-      <a href="/guide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg>Hướng dẫn</a>
     </nav>
     <div class="seg side-mode" role="group" aria-label="Màu giao diện">
       <button type="button" data-mode="0">Sáng</button><button type="button" data-mode="1">Tối</button>
@@ -32,41 +30,12 @@
 
   <main class="view dash">
     <div class="head">
-      <div><h1>Tài khoản nâng cao</h1><p>Nhịp an toàn, trạng thái chi tiết và thao tác hàng loạt.</p></div>
-      <div class="head-acts"><label class="auto"><input id="chk-auto-refresh" type="checkbox" checked /> Tự làm mới mỗi 5 giây</label><button class="btn" id="btn-toggle-import">Nhập nhanh</button><button class="btn" id="btn-stop-idle" title="Chỉ đóng trình duyệt do MeMuse mở và đang rảnh">Đóng trình duyệt rảnh</button><button class="btn black" id="btn-refresh">Làm mới</button></div>
+      <div><a class="crumb" href="/">‹ Cài đặt</a><h1>Quản lý tài khoản chi tiết</h1></div>
+      <div class="head-acts"><button class="btn" id="btn-stop-idle" title="Chỉ đóng trình duyệt do MeMuse mở và đang rảnh">Đóng trình duyệt rảnh</button></div>
     </div>
-    <div class="seg subnav"><a href="/">Cài đặt chung</a><a href="/accounts" class="on" aria-current="page">Tài khoản nâng cao</a><a href="/api-agent">API &amp; Agent</a></div>
-    <div class="pills"><span id="pill-engine" class="pill">--</span><span id="pill-updated" class="pill">--</span></div>
-    <!-- 4 KPI CARDS -->
-    <section class="kpi-row">
-      <div class="kpi-card">
-        <div class="kpi-label"><span>Dùng được ngay</span><span id="kpi-ready-badge" class="chip ok">--</span></div>
-        <div class="kpi-val" id="kpi-ready">--</div>
-        <div class="kpi-sub" id="kpi-ready-sub">--</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label"><span>Đang chạy / Giới hạn</span><span id="kpi-cap-badge" class="chip">--</span></div>
-        <div class="kpi-val" id="kpi-active">--</div>
-        <div class="kpi-sub" id="kpi-active-sub">--</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label"><span>Địa chỉ IP</span><span id="kpi-dup-badge" class="chip ok">--</span></div>
-        <div class="kpi-val" id="kpi-ips">--</div>
-        <div class="kpi-sub" id="kpi-ips-sub">--</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label"><span>Lượt trong 24 giờ</span><span id="kpi-jobs-badge" class="chip">--</span></div>
-        <div class="kpi-val" id="kpi-jobs">--</div>
-        <div class="kpi-sub" id="kpi-jobs-sub">--</div>
-      </div>
-    </section>
-
     <!-- SAFETY GOVERNOR PANEL -->
-    <section class="card" style="margin-top:12px">
-      <h3>
-        <span>Giới hạn an toàn</span>
-        <span id="gov-status-text">--</span>
-      </h3>
+    <details class="card fold-card">
+      <summary><span>Giới hạn an toàn</span><small id="gov-status-text">--</small></summary>
       <div class="gov-grid">
         <div>
           <label>Lượt chạy cùng lúc trên cả máy</label>
@@ -103,82 +72,35 @@
       <div class="chip-row" id="gov-inflight-chips">
         <span class="chip">Không có tài khoản nào đang chạy.</span>
       </div>
-    </section>
+    </details>
 
-    <!-- COLLAPSIBLE BULK AUTO-LOGIN (USER/PASS + PROXY LIST) DRAWER -->
-    <section class="card drawer" id="import-drawer">
-      <h3>
-        <span>Nhập nhanh danh sách tài khoản</span>
-        <button class="btn" id="btn-close-import">Đóng</button>
-      </h3>
-      <div class="grid grid-2" style="gap:12px;margin-bottom:8px">
-        <div>
-          <div class="row" style="justify-content:space-between;margin-bottom:4px">
-            <label>Danh sách Tài khoản (<span id="lbl-acc-count">0</span> dòng)</label>
-            <input id="inp-import-file" type="file" accept=".txt,.csv,.json" style="max-width:210px" />
-          </div>
-          <textarea id="inp-import-text" style="min-height:130px" placeholder="Mỗi dòng một tài khoản:&#10;email|matkhau&#10;email:matkhau&#10;email|matkhau|MA2FA&#10;email|matkhau|http://user:pass@host:port"></textarea>
+    <details class="card fold-card">
+      <summary><span>Số liệu 24 giờ và địa chỉ IP</span><small id="pill-updated">--</small></summary>
+      <p class="muted" id="pill-engine">--</p>
+      <section class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Dùng được ngay</span><span id="kpi-ready-badge" class="chip ok">--</span></div>
+          <div class="kpi-val" id="kpi-ready">--</div>
+          <div class="kpi-sub" id="kpi-ready-sub">--</div>
         </div>
-        <div>
-          <div class="row" style="justify-content:space-between;margin-bottom:4px">
-            <label>Danh sách Proxy (<span id="lbl-px-count">0 proxy, đủ cho 0 tài khoản</span>)</label>
-            <input id="inp-import-px-file" type="file" accept=".txt,.csv" style="max-width:210px" />
-          </div>
-          <select id="sel-import-pxmode" style="margin-bottom:6px">
-            <option value="auto">Tự động: dùng danh sách dán, không có thì dùng proxy đã lưu</option>
-            <option value="custom_list">Chỉ dùng danh sách dán bên dưới</option>
-            <option value="pool171">Dùng proxy đã lưu trong MeMuse</option>
-            <option value="vpn_direct">Dùng mạng của máy này</option>
-          </select>
-          <textarea id="inp-import-proxies" style="min-height:94px" placeholder="Mỗi dòng một proxy:&#10;host:port:user:pass&#10;http://user:pass@host:port&#10;socks5://user:pass@host:port"></textarea>
-          <div class="stat-sub" id="lbl-saved-pool">Proxy đã lưu: đang kiểm tra…</div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Đang chạy / Giới hạn</span><span id="kpi-cap-badge" class="chip">--</span></div>
+          <div class="kpi-val" id="kpi-active">--</div>
+          <div class="kpi-sub" id="kpi-active-sub">--</div>
         </div>
-      </div>
-      <div class="row" style="margin-bottom:10px;flex-wrap:wrap">
-        <div style="width:120px">
-          <label>Tối đa tài khoản mỗi proxy</label>
-          <input id="inp-import-maxpx" type="number" min="1" max="10" value="3" />
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Địa chỉ IP</span><span id="kpi-dup-badge" class="chip ok">--</span></div>
+          <div class="kpi-val" id="kpi-ips">--</div>
+          <div class="kpi-sub" id="kpi-ips-sub">--</div>
         </div>
-        <div style="width:140px">
-          <label>Nước ưu tiên</label>
-          <select id="sel-import-country">
-            <option value="US">Ưu tiên Mỹ</option>
-            <option value="CA">Ưu tiên Canada</option>
-            <option value="">Tự động</option>
-          </select>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Lượt trong 24 giờ</span><span id="kpi-jobs-badge" class="chip">--</span></div>
+          <div class="kpi-val" id="kpi-jobs">--</div>
+          <div class="kpi-sub" id="kpi-jobs-sub">--</div>
         </div>
-        <div style="width:110px">
-          <label>Số chạy cùng lúc</label>
-          <input id="inp-import-conc" type="number" min="1" max="6" value="3" />
-        </div>
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-          <input id="chk-import-headless" type="checkbox" checked class="chk-inline" /> Chạy ngầm
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-          <input id="chk-import-openmanual" type="checkbox" class="chk-inline" /> Mở cửa sổ khi cần tự tay xác minh
-        </label>
-        <button class="btn btn-primary" id="btn-start-import">Bắt đầu nhập</button>
-      </div>
-      <div id="import-summary-line" class="stat-sub" style="margin-bottom:6px">Chưa có lượt nhập nào.</div>
-      <div class="table-wrap" style="max-height:240px">
-        <table class="acc-table">
-          <thead>
-            <tr>
-              <th style="width:36px">#</th>
-              <th>Tài khoản</th>
-              <th>Loại</th>
-              <th>Proxy</th>
-              <th>Địa chỉ IP</th>
-              <th>Trạng thái</th>
-              <th>Ghi chú</th>
-            </tr>
-          </thead>
-          <tbody id="import-progress-tbody">
-            <tr><td colspan="7" style="text-align:center">Chưa có lượt nhập nào.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      </section>
+      <div class="chip-row" id="sources-summary-bar"></div>
+    </details>
 
     <!-- FILTER BAR & TABLE -->
     <section style="margin-top:12px">
@@ -189,7 +111,6 @@
           <button class="f-pill" data-filter="busy">Đang chạy</button>
           <button class="f-pill" data-filter="cooldown">Đang nghỉ</button>
           <button class="f-pill" data-filter="manual">Cần xử lý tay</button>
-          <button class="f-pill" data-filter="has_cookie">Có cookie</button>
         </div>
         <div class="row" style="flex-wrap:nowrap">
           <input id="inp-search" placeholder="Tìm email, tên, IP, ghi chú" style="width:240px" />
@@ -206,7 +127,7 @@
           </label>
           <span id="sel-count" class="chip">0 đã chọn</span>
         </div>
-        <div class="row">
+        <div class="row" id="bulk-acts" hidden>
           <button class="btn" id="btn-bulk-enable">Bật</button>
           <button class="btn" id="btn-bulk-disable">Tạm tắt</button>
           <button class="btn" id="btn-bulk-clear-cd">Bỏ nghỉ</button>
@@ -222,21 +143,18 @@
             <tr>
               <th style="width:32px"></th>
               <th>Tài khoản</th>
-              <th>Nguồn</th>
               <th>Trạng thái</th>
-              <th>IP / nước / cổng</th>
-              <th>Cookie</th>
-              <th>Lượt hôm nay / lỗi</th>
+              <th>Địa chỉ IP</th>
+              <th>Hôm nay / lỗi</th>
               <th>Ghi chú</th>
-              <th style="width:190px">Thao tác</th>
+              <th></th>
             </tr>
           </thead>
           <tbody id="acc-tbody">
-            <tr><td colspan="9" style="text-align:center">Đang tải danh sách…</td></tr>
+            <tr><td colspan="7" style="text-align:center">Đang tải danh sách…</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="chip-row" id="sources-summary-bar" style="margin-top:10px"></div>
     </section>
   </main>
 

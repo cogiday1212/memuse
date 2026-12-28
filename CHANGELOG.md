@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.11.0 — 2026-12-28
+
+### Thay đổi
+
+- **Giao diện gọn lại ở mọi trang.** Thanh trái còn 5 mục. Cài đặt là một trang ngắn, đổi gì lưu ngay. Trang Tài khoản hiện danh sách trước, khung nhập chỉ mở khi bấm **Nhập nhiều tài khoản**. Phần ít dùng được gập lại hoặc chuyển sang trang riêng ở cuối Cài đặt.
+- Hàng loạt đổi tên thành **Nhiều mô tả** và nằm trong khung nhập của Studio.
+
+### Sửa
+
+- Muse trả lời "đang tạo" rồi vài phút sau mới gửi video, nhưng MeMuse chỉ chờ thêm tối đa 3 phút rồi báo lỗi. Giờ chờ tới 10 phút.
+- Lượt đã huỷ vẫn giữ chỗ tới 25 phút, làm lượt khác phải xếp hàng. Giờ huỷ là nhả chỗ trong vài giây.
+- Nhận ra thêm câu báo hết hạn mức 7 ngày và câu báo video không dùng được ở quốc gia của tài khoản: cho tài khoản đó nghỉ video một ngày và chuyển lượt sang tài khoản khác.
+- Tài khoản chỉ đang nghỉ giữa các lượt bị báo nhầm là "chưa có tài khoản, hãy đăng nhập". Giờ MeMuse nói còn nghỉ bao lâu.
+- Trang Cài đặt và Hướng dẫn ghi cổng 47899 dù MeMuse đang chạy ở cổng khác.
+
 ## 1.10.1 — 2026-12-28
 
 ### Thay đổi

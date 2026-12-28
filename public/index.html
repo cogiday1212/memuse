@@ -14,11 +14,9 @@
     <nav aria-label="Chính">
       <a href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Studio</a>
       <a href="/studio.html#queue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Hàng chờ</a>
-      <a href="/studio.html#batch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8.5 4.3L12 12.6 3.5 8.3zM4 12.4l8 4 8-4M4 16.2l8 4 8-4"/></svg>Hàng loạt</a>
       <a href="/studio.html#library"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="13" height="13" rx="2.5"/><path d="M4 8v9.5A2.5 2.5 0 0 0 6.500 20H16M8 15l3.500-3.500L17 17"/></svg>Thư viện</a>
       <a href="/import.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c1.900.8 3 2.600 3 4.900"/></svg>Tài khoản</a>
       <a href="/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Cài đặt</a>
-      <a href="/guide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg>Hướng dẫn</a>
     </nav>
     <div class="seg side-mode" role="group" aria-label="Màu giao diện">
       <button type="button" data-mode="0">Sáng</button><button type="button" data-mode="1">Tối</button>
@@ -29,521 +27,49 @@
     </a>
   </aside>
 
+  <main class="view dash narrow">
+    <div class="head"><h1>Cài đặt</h1></div>
 
-  <main class="view dash">
-    <div class="head">
-      <div><h1>Cài đặt</h1><p>Trình duyệt, proxy và các công cụ nâng cao.</p></div>
-      <div class="head-acts"><button class="btn" id="btn-trim-ram" title="Trả lại phần bộ nhớ MeMuse không dùng tới">Dọn bộ nhớ</button><button class="btn" id="btn-refresh">Làm mới</button></div>
-    </div>
-    <div class="seg subnav"><a href="/" class="on" aria-current="page">Cài đặt chung</a><a href="/accounts">Tài khoản nâng cao</a><a href="/api-agent">API &amp; Agent</a></div>
-    <div class="pills"><span id="pill-kameleo" class="pill">Trình duyệt: đang kiểm tra…</span><span id="pill-171" class="pill">Proxy: --</span><span id="pill-muse4ai" class="pill">Muse4AI: --</span><span id="pill-pool" class="pill" hidden></span></div>
-    <div class="tabs" id="nav-tabs">
-    <button class="tab-btn active" data-tab="overview">Tổng quan</button>
-    <button class="tab-btn" data-tab="login171">Đăng nhập</button>
-    <button class="tab-btn" data-tab="gateway">Hỏi đáp</button>
-    <button class="tab-btn" data-tab="music">Âm nhạc</button>
-    <button class="tab-btn" data-tab="avatar">Dựng cảnh và nhân vật</button>
-    <button class="tab-btn" data-tab="link">Giao việc cho agent</button>
-    <button class="tab-btn" data-tab="rag">Tài liệu và ghi nhớ</button>
-    <button class="tab-btn" data-tab="quant">Phân tích và nguồn mở</button>
-  </div>
-
-    <!-- TAB 1: OVERVIEW -->
-    <section class="panel active" id="tab-overview">
-      <div class="card" id="app-card">
-        <h3>MeMuse trên máy này</h3>
-        <label class="switch"><input type="checkbox" id="chk-autostart" disabled /><span><b>Tự mở cùng Windows</b><small id="autostart-note">Chạy ngầm, không có cửa sổ, và tự mở lại nếu gặp sự cố.</small></span></label>
-        <label class="switch"><input type="checkbox" id="chk-m4-fallback" /><span><b>Dùng Muse4AI khi MeMuse chưa có tài khoản sẵn sàng</b><small>Lượt tạo sẽ chạy bằng tài khoản trong Muse4AI trên máy này và tốn lượt của tài khoản đó. Mặc định tắt.</small></span></label>
-      </div>
-      <div class="grid grid-4" id="overview-kpis"></div>
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Tài khoản Muse4AI nên dùng trước</h3>
-          <div style="overflow:auto;max-height:310px">
-            <table id="tbl-quant-accounts">
-              <thead><tr><th>Tài khoản</th><th>Điểm</th><th>Tỉ trọng</th><th>Proxy (≤3)</th><th>Trạng thái</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="card">
-          <h3>Kết nối nhanh cho công cụ AI</h3>
-          <label>Key Muse4AI (msk_…), chỉ cần khi bật dùng Muse4AI</label>
-          <div class="row">
-            <input id="inp-muse-key" type="password" placeholder="msk_..." style="flex:1" />
-            <button class="btn btn-primary" id="btn-save-key">Lưu key</button>
-          </div>
-          <pre class="codebox" id="quick-connect-box">OpenAI Base URL : http://127.0.0.1:47899/v1
-Anthropic API   : http://127.0.0.1:47899/v1/messages
-Codex Responses : http://127.0.0.1:47899/v1/responses
-Claude Code MCP : claude mcp add --transport http memuse http://127.0.0.1:47899/mcp</pre>
-          <h3>Tình trạng máy</h3>
-          <pre class="codebox" id="winops-box">Đang tải…</pre>
-        </div>
-      </div>
+    <section class="card rows">
+      <h2>Chung</h2>
+      <label class="set"><span><b>Tự mở cùng Windows</b><small id="autostart-note">Chạy ngầm, không hiện cửa sổ.</small></span><input type="checkbox" class="tog" id="chk-autostart" disabled /></label>
+      <label class="set"><span><b>Số lượt tạo cùng lúc</b><small>Máy yếu nên để 2.</small></span><select id="sel-parallel"></select></label>
     </section>
 
-    <!-- TAB 1.5: ACCOUNT SIGN-IN, OPTIONAL PROXY POOL & XUONG-PHIM-MUSE R10 -->
-    <section class="panel" id="tab-login171">
-      <div class="card">
-        <h3>Đăng nhập một tài khoản Muse của bạn</h3>
-        <div class="grid grid-4">
-          <div>
-            <label>Tên gợi nhớ (tuỳ chọn)</label>
-            <input id="inp-il-alias" placeholder="acc-chinh" />
-          </div>
-          <div>
-            <label>Trình duyệt dùng cho tài khoản</label>
-            <select id="sel-runtime-mode">
-              <option value="auto">Tự chọn</option>
-              <option value="native">Chrome / Edge / Brave</option>
-              <option value="kameleo">Kameleo (nếu đã cài)</option>
-            </select>
-          </div>
-          <div style="grid-column:span 2">
-            <label>Đường dẫn trình duyệt (bỏ trống thì tự tìm)</label>
-            <input id="inp-browser-path" placeholder="C:\Program Files\Google\Chrome\Application\chrome.exe" />
-          </div>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn btn-primary" id="btn-il-open">Mở trình duyệt để đăng nhập</button>
-          <button class="btn" id="btn-runtime-save">Lưu lựa chọn trình duyệt</button>
-        </div>
-        <pre class="codebox" id="il-out">Bấm nút, đăng nhập trong cửa sổ vừa mở. MeMuse tự lưu phiên rồi đóng cửa sổ (chờ tối đa 5 phút).</pre>
-      </div>
-
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Đăng nhập nhiều tài khoản cùng lúc</h3>
-          <div id="kam-status-line" class="stat-sub" style="margin-bottom:8px">Đang kiểm tra trình duyệt…</div>
-          <label>Danh sách tài khoản, mỗi dòng một tài khoản</label>
-          <textarea id="inp-kam-accs" placeholder="Mỗi dòng một tài khoản:&#10;email|matkhau&#10;email:matkhau&#10;email|matkhau|http://user:pass@host:port&#10;email|matkhau|MA2FA&#10;MUSE4AI_TEAM_V2|…"></textarea>
-          <label>Danh sách proxy (bỏ trống thì dùng mạng của máy)</label>
-          <textarea id="inp-kam-proxies" style="min-height:58px" placeholder="host:port:user:pass&#10;http://user:pass@host:port&#10;socks5://user:pass@host:port"></textarea>
-          <div class="grid grid-4" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
-            <div>
-              <label>Nước ưu tiên</label>
-              <select id="sel-kam-country">
-                <option value="">Tự chọn proxy nhanh nhất</option>
-              </select>
-            </div>
-            <div>
-              <label>Tối đa tài khoản mỗi proxy</label>
-              <input id="inp-kam-maxpx" type="number" min="1" max="10" value="3" />
-            </div>
-            <div>
-              <label>Số chạy cùng lúc</label>
-              <input id="inp-kam-conc" type="number" min="1" max="6" value="3" />
-            </div>
-            <div>
-              <label>Chế độ chạy</label>
-              <label style="display:flex;align-items:center;gap:6px;margin-top:6px">
-                <input id="chk-kam-headless" type="checkbox" checked style="width:auto" /> Chạy ngầm (không hiện cửa sổ)
-              </label>
-            </div>
-          </div>
-          <div class="row" style="margin-top:10px">
-            <button class="btn btn-primary" id="btn-kam-autologin">Đăng nhập cả danh sách</button>
-            <button class="btn" id="btn-kam-save-direct">Lưu tài khoản có cookie</button>
-            <button class="btn" id="btn-kam-export">Xuất gói Muse4AI</button>
-            <button class="btn btn-danger" id="btn-kam-stop-idle">Đóng trình duyệt rảnh</button>
-          </div>
-          <pre class="codebox" id="kam-autologin-out">Sẵn sàng. MeMuse chỉ đóng trình duyệt do chính nó mở.</pre>
-        </div>
-
-        <div class="card">
-          <h3>Tạo nhiều cảnh trên nhiều tài khoản</h3>
-          <div class="grid grid-3">
-            <div>
-              <label>Loại</label>
-              <select id="sel-kbat-kind">
-                <option value="video">Video 10s (704×1248)</option>
-                <option value="anh">Ảnh khung đầu (WebP)</option>
-              </select>
-            </div>
-            <div>
-              <label>Số tài khoản chạy cùng lúc</label>
-              <input id="inp-kbat-maxprof" type="number" min="1" max="5" value="4" />
-            </div>
-            <div>
-              <label>Viết lại mô tả</label>
-              <label style="display:flex;align-items:center;gap:6px;margin-top:6px">
-                <input id="chk-kbat-r10" type="checkbox" checked style="width:auto" /> Viết lại theo chuẩn R10
-              </label>
-            </div>
-          </div>
-          <label>Danh sách cảnh, mỗi dòng một cảnh</label>
-          <textarea id="inp-kbat-shots" placeholder="Shot 1: Young Vietnamese craftsman turning a brass watch under warm desk light.&#10;Shot 2: Soft morning rain glistening on a wooden workshop window."></textarea>
-          <div class="row" style="margin-top:10px">
-            <button class="btn btn-primary" id="btn-kbat-run">Tạo các cảnh</button>
-            <button class="btn" id="btn-kbat-poll">Cập nhật tiến độ</button>
-          </div>
-          <pre class="codebox" id="kbat-out"></pre>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Tạo thử một lượt qua API</h3>
-        <div class="grid grid-4">
-          <div>
-            <label>Loại</label>
-            <select id="sel-njob-kind">
-              <option value="video">Video (Muse Video)</option>
-              <option value="image">Ảnh</option>
-              <option value="chat">Hỏi đáp</option>
-            </select>
-          </div>
-          <div>
-            <label>Tài khoản đã lưu</label>
-            <select id="sel-njob-acc">
-              <option value="auto">Tự chọn tài khoản sẵn sàng</option>
-            </select>
-          </div>
-          <div>
-            <label>Mã yêu cầu (chống gửi trùng)</label>
-            <input id="inp-njob-reqid" placeholder="Bỏ trống thì tự sinh" />
-          </div>
-          <div>
-            <label>Viết lại mô tả</label>
-            <label style="display:flex;align-items:center;gap:6px;margin-top:6px">
-              <input id="chk-njob-r10" type="checkbox" style="width:auto" /> Viết lại theo chuẩn R10
-            </label>
-          </div>
-        </div>
-        <label>Mô tả</label>
-        <div class="row">
-          <input id="inp-njob-prompt" value="Cinematic 9:16 vertical clip of warm golden rain falling outside a quiet wooden watchmaker studio." style="flex:1" />
-          <button class="btn btn-primary" id="btn-njob-send">Gửi lượt tạo</button>
-          <button class="btn" id="btn-njob-refresh">Xem các lượt</button>
-        </div>
-        <pre class="codebox" id="njob-out"></pre>
-      </div>
-
-      <div class="card">
-        <h3>Tài khoản đã lưu</h3>
-        <div style="overflow:auto;max-height:220px">
-          <table id="tbl-kam-profiles">
-            <thead><tr><th>Tài khoản</th><th>Proxy và phiên</th><th>Trạng thái</th><th>Team Pack</th><th>Thao tác</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Đăng nhập bằng Chrome qua proxy theo nước</h3>
-          <div class="grid grid-3">
-            <div>
-              <label>Tên hồ sơ</label>
-              <input id="inp-prf-alias" placeholder="acc-us-01" value="muse-acc-01" />
-            </div>
-            <div>
-              <label>Nước (theo proxy bạn đã nhập)</label>
-              <select id="sel-prf-country">
-                <option value="">Tự chọn proxy nhanh nhất</option>
-              </select>
-            </div>
-            <div>
-              <label>Email (tuỳ chọn)</label>
-              <input id="inp-prf-email" placeholder="email@gmail.com" />
-            </div>
-          </div>
-          <div class="row" style="margin-top:10px">
-            <button class="btn btn-primary" id="btn-open-login-chrome">Mở Chrome để đăng nhập</button>
-            <button class="btn" id="btn-probe-171">Kiểm tra proxy đã nhập</button>
-          </div>
-          <pre class="codebox" id="login171-status"></pre>
-
-          <h3>Hồ sơ Chrome đã gắn proxy</h3>
-          <div style="overflow:auto;max-height:240px">
-            <table id="tbl-chrome-profiles">
-              <thead><tr><th>Hồ sơ</th><th>Proxy</th><th>Ping / IP</th><th>Mở lại / Đổi proxy</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Viết lại mô tả cảnh và tính điểm cắt</h3>
-          <div class="grid grid-3">
-            <div>
-              <label>Loại cảnh</label>
-              <select id="sel-xp-kind">
-                <option value="video">Clip Video 10s (I2V)</option>
-                <option value="anh">Ảnh khung đầu</option>
-              </select>
-            </div>
-            <div>
-              <label>Khung hình</label>
-              <select id="sel-xp-horiz">
-                <option value="0">Dọc 9:16</option>
-                <option value="1">Ngang 16:9</option>
-              </select>
-            </div>
-            <div>
-              <label>Lùi cỡ cảnh</label>
-              <select id="sel-xp-stepback">
-                <option value="">Giữ nguyên</option>
-                <option value="0">Bậc 1: từ đùi trở lên</option>
-                <option value="1">Bậc 2: từ gối trở lên</option>
-                <option value="2">Bậc 3: toàn thân</option>
-              </select>
-            </div>
-          </div>
-          <label>Mô tả cảnh bằng tiếng Anh</label>
-          <textarea id="inp-xp-clip">Medium shot of a young Vietnamese craftsman leaning toward a warm brass desk lamp in a quiet wooden workshop, turning a wristwatch slowly in his fingers as soft rain glistens on the window glass behind him.</textarea>
-          <label>Câu thoại tiếng Việt (bỏ trống nếu không có thoại)</label>
-          <input id="inp-xp-dialogue" value="Mỗi chi tiết nhỏ đều giữ nguyên nhịp thở của người thợ." />
-          <div class="row" style="margin-top:8px">
-            <button class="btn btn-primary" id="btn-xp-compile">Viết lại và kiểm tra</button>
-            <button class="btn" id="btn-xp-cutplan">Tính điểm cắt</button>
-          </div>
-          <pre class="codebox" id="xp-output"></pre>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Proxy của bạn (tuỳ chọn)</h3>
-        <label>Dán danh sách proxy, mỗi dòng một cái</label>
-        <textarea id="inp-px-import" style="min-height:58px" placeholder="host:port:user:pass&#10;http://user:pass@host:port&#10;socks5://host:port"></textarea>
-        <div class="row">
-          <button class="btn btn-primary" id="btn-px-import">Nhập proxy</button>
-          <span class="stat-sub" id="px-import-out"></span>
-        </div>
-        <div style="overflow:auto;max-height:300px">
-          <table id="tbl-ports-171">
-            <thead><tr><th>Proxy</th><th>Nước</th><th>Tình trạng</th><th>Ping</th><th>Địa chỉ IP</th><th>Đang dùng</th><th>Hồ sơ đang gắn</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
+    <section class="card rows">
+      <h2>Trình duyệt</h2>
+      <label class="set"><span><b>Đăng nhập tài khoản bằng</b><small id="browser-note">Đang kiểm tra trình duyệt…</small></span>
+        <select id="sel-runtime-mode"><option value="auto">Tự chọn</option><option value="native">Chrome / Edge / Brave</option><option value="kameleo">Kameleo</option></select></label>
+      <details class="fold"><summary>Chọn file trình duyệt khác</summary>
+        <div class="row"><input id="inp-browser-path" aria-label="Đường dẫn trình duyệt" placeholder="C:\Program Files\Google\Chrome\Application\chrome.exe" /><button type="button" class="btn" id="btn-browser-path">Lưu</button></div>
+        <small>Bỏ trống thì MeMuse tự tìm.</small>
+      </details>
     </section>
 
-    <!-- TAB 2: GATEWAY & WIDE RESEARCH -->
-    <section class="panel" id="tab-gateway">
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Hỏi Muse</h3>
-          <label>Model</label>
-          <select id="sel-chat-model"><option value="memuse-chat">memuse-chat (Auto Quant + RAG)</option></select>
-          <label>Tin nhắn</label>
-          <textarea id="inp-chat-prompt" placeholder="Hỏi Muse điều gì đó…"></textarea>
-          <div class="row" style="margin-top:8px">
-            <button class="btn btn-primary" id="btn-send-chat">Gửi</button>
-            <button class="btn" id="btn-preview-guard">Xem prompt sẽ gửi</button>
-          </div>
-          <pre class="codebox" id="chat-output"></pre>
-        </div>
-        <div class="card">
-          <h3>Hỏi nhiều chủ đề cùng lúc</h3>
-          <label>Danh sách chủ đề, mỗi dòng một chủ đề</label>
-          <textarea id="inp-wide-items">MuseTalk 256x256 lip sync
-CSLS cross-lingual retrieval
-QuantMuse VaR 95%</textarea>
-          <label>Mẫu câu lệnh</label>
-          <input id="inp-wide-tpl" value="Tóm tắt cơ chế kỹ thuật cốt lõi trong 2 câu: {{item}}" />
-          <div class="row" style="margin-top:8px">
-            <button class="btn btn-primary" id="btn-run-wide">Hỏi tất cả</button>
-          </div>
-          <pre class="codebox" id="wide-output"></pre>
-        </div>
-      </div>
+    <section class="card rows">
+      <h2>Proxy</h2>
+      <div class="set"><span><b id="px-count">Đang kiểm tra…</b><small>Không bắt buộc. Không có proxy thì dùng mạng của máy.</small></span><button type="button" class="btn" id="btn-px-probe" hidden>Kiểm tra</button></div>
+      <details class="fold" id="px-fold"><summary>Thêm proxy</summary>
+        <textarea id="inp-px" aria-label="Danh sách proxy" rows="4" spellcheck="false" placeholder="host:port:user:pass&#10;http://user:pass@host:port"></textarea>
+        <div class="row"><button type="button" class="btn btn-primary" id="btn-px-add">Lưu proxy</button><small>Mỗi dòng một proxy.</small></div>
+      </details>
     </section>
 
-    <!-- TAB 3: MUSIC 5-TRACK & MUSEEKS -->
-    <section class="panel" id="tab-music">
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Soạn nhạc 5 track</h3>
-          <div class="grid grid-3">
-            <div>
-              <label>Tên bản nhạc</label>
-              <input id="inp-music-title" value="MeMuse Cyber Hook" />
-            </div>
-            <div>
-              <label>Phong cách</label>
-              <select id="sel-music-style">
-                <option value="cinematic">Cinematic Minor (92 BPM)</option>
-                <option value="cyberpunk">Cyberpunk Synth (118 BPM)</option>
-                <option value="lofi">Lo-Fi Chill (78 BPM)</option>
-                <option value="pop">Upbeat Pop (112 BPM)</option>
-                <option value="ambient">Ambient Lydian (68 BPM)</option>
-              </select>
-            </div>
-            <div>
-              <label>Số khuôn nhịp</label>
-              <input id="inp-music-bars" type="number" value="4" min="2" max="16" />
-            </div>
-          </div>
-          <div class="row" style="margin-top:10px">
-            <button class="btn btn-primary" id="btn-compose-music">Render 5-Track (.WAV + .MID + .MusicXML)</button>
-            <select id="sel-playback-rate" style="width:110px" title="Tốc độ phát">
-              <option value="0.75">0.75x</option>
-              <option value="1" selected>1.0x</option>
-              <option value="1.25">1.25x</option>
-              <option value="1.5">1.5x</option>
-              <option value="2">2.0x</option>
-            </select>
-          </div>
-          <audio id="audio-player" controls style="width:100%;margin-top:12px"></audio>
-          <div id="music-downloads" class="row" style="margin-top:8px"></div>
-          <svg id="svg-pianoroll" class="viz" viewBox="0 0 640 160"></svg>
-        </div>
-
-        <div class="card">
-          <h3>Nhạc và video đã có, xuất danh sách phát</h3>
-          <div class="row">
-            <button class="btn" id="btn-scan-lib">Quét lại</button>
-            <button class="btn btn-primary" id="btn-export-m3u8">Xuất danh sách phát .M3U8</button>
-          </div>
-          <div style="overflow:auto;max-height:330px;margin-top:10px">
-            <table id="tbl-media-lib">
-              <thead><tr><th>Tên file</th><th>Loại</th><th>Dung lượng</th><th>Phát / mở</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: AVATAR FLOW & QA -->
-    <section class="panel" id="tab-avatar">
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Chia cảnh từ lời thoại, xuất timeline cho CapCut</h3>
-          <label>Lời thoại (tự tách thành cảnh)</label>
-          <textarea id="inp-avatar-script">Anh em xem này, trước đây phải chạy 17 repo rời rạc vừa nặng vừa lỗi. Giờ gom hết vào MeMuse chạy nhẹ tênh chỉ 1 click. Xuất thẳng timeline sang CapCut luôn!</textarea>
-          <div class="grid grid-3">
-            <div>
-              <label>Khung hình</label>
-              <select id="sel-avatar-aspect"><option value="9:16">9:16 (Reels/TikTok)</option><option value="16:9">16:9 (YouTube)</option></select>
-            </div>
-            <div>
-              <label>Thời lượng (giây)</label>
-              <input id="inp-avatar-dur" type="number" value="24" />
-            </div>
-            <div>
-              <label>MuseTalk bbox_shift</label>
-              <input id="inp-avatar-shift" type="number" value="4" min="-15" max="15" />
-            </div>
-          </div>
-          <div class="row" style="margin-top:10px">
-            <button class="btn btn-primary" id="btn-avatar-plan">Dựng timeline</button>
-            <button class="btn" id="btn-pose-align">Căn dáng nhân vật</button>
-          </div>
-          <pre class="codebox" id="avatar-output"></pre>
-        </div>
-
-        <div class="card">
-          <h3>Xem trước dáng và kiểm tra file</h3>
-          <svg id="svg-pose" class="viz" viewBox="0 0 320 220"></svg>
-          <label style="margin-top:10px">Kiểm tra một file hoặc nội dung (tìm chỗ còn dang dở, file hỏng)</label>
-          <input id="inp-qa-path" placeholder="Đường dẫn file trong thư mục output, hoặc bỏ trống để thử bằng văn bản" />
-          <div class="row" style="margin-top:8px">
-            <button class="btn btn-primary" id="btn-run-qa">Kiểm tra</button>
-          </div>
-          <pre class="codebox" id="qa-output"></pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 5: AGENT LINK & ZERO-TRUST APPROVAL -->
-    <section class="panel" id="tab-link">
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Giao việc cho agent</h3>
-          <label>Tên việc</label>
-          <input id="inp-task-title" value="Kiểm tra trạng thái repo & đề xuất tối ưu" />
-          <label> Mức rủi ro</label>
-          <select id="sel-task-risk">
-            <option value="safe">An toàn (chạy ngay)</option>
-            <option value="high">Rủi ro cao (bạn phải duyệt trước)</option>
-          </select>
-          <label>Nội dung việc</label>
-          <textarea id="inp-task-prompt">Tóm tắt các nâng cấp quan trọng nhất của MeMuse cho đội sản xuất video.</textarea>
-          <div class="row" style="margin-top:8px">
-            <button class="btn btn-primary" id="btn-create-task">Tạo việc</button>
-            <button class="btn" id="btn-issue-token">Cấp key cho agent</button>
-            <button class="btn btn-danger" id="btn-l1-lock">Khoá khẩn cấp</button>
-          </div>
-          <pre class="codebox" id="token-output"></pre>
-        </div>
-
-        <div class="card">
-          <h3>Việc đang chờ bạn duyệt</h3>
-          <div style="overflow:auto;max-height:360px">
-            <table id="tbl-tasks">
-              <thead><tr><th>ID / Task</th><th>Rủi ro</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 6: CSLS MULTILINGUAL RAG & MEMORY -->
-    <section class="panel" id="tab-rag">
-      <div class="grid grid-2">
-        <div class="card">
-          <h3>Tìm trong tài liệu (Việt, Anh, Trung, Nhật)</h3>
-          <div class="row">
-            <input id="inp-rag-query" value="ghép khẩu hình lồng tiếng video và nhạc nền 5 track" style="flex:1" />
-            <button class="btn btn-primary" id="btn-rag-search">Tìm</button>
-          </div>
-          <pre class="codebox" id="rag-output"></pre>
-          <h3>Thêm tài liệu</h3>
-          <input id="inp-rag-title" placeholder="Tên tài liệu" />
-          <textarea id="inp-rag-content" placeholder="Nội dung tài liệu"></textarea>
-          <button class="btn" id="btn-rag-add" style="margin-top:6px">Thêm vào kho</button>
-        </div>
-
-        <div class="card">
-          <h3>Ghi nhớ lâu dài</h3>
-          <label>Điều cần nhớ</label>
-          <div class="row">
-            <input id="inp-mem-topic" placeholder="Chủ đề" style="width:150px" />
-            <input id="inp-mem-text" placeholder="Nội dung cần nhớ" style="flex:1" />
-            <button class="btn btn-primary" id="btn-mem-add">Lưu</button>
-          </div>
-          <label style="margin-top:10px">Xoá mọi dấu vết của một từ khoá (ghi nhớ, hội thoại, tóm tắt, tài liệu, lịch)</label>
-          <div class="row">
-            <input id="inp-forget-kw" placeholder="Từ khoá cần xoá" style="flex:1" />
-            <button class="btn btn-danger" id="btn-mem-forget">Xoá hết</button>
-          </div>
-          <pre class="codebox" id="mem-output"></pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 7: QUANT RISK & 17-REPO MATRIX -->
-    <section class="panel" id="tab-quant">
-      <div class="card">
-        <h3>Phân tích rủi ro chuỗi lợi suất</h3>
-        <label>Lợi suất từng phiên, cách nhau bằng dấu phẩy</label>
-        <div class="row">
-          <input id="inp-quant-rets" value="0.024, 0.018, -0.011, 0.031, 0.009, -0.015, 0.027, 0.014, -0.006, 0.022, 0.019, -0.004, 0.029" style="flex:1" />
-          <button class="btn btn-primary" id="btn-run-quant">Phân tích</button>
-        </div>
-        <svg id="svg-equity" class="viz" viewBox="0 0 640 150"></svg>
-        <pre class="codebox" id="quant-output"></pre>
-      </div>
-
-      <div class="card">
-        <h3>Các dự án nguồn mở MeMuse học hỏi</h3>
-        <div style="overflow:auto;max-height:460px">
-          <table id="tbl-repos">
-            <thead><tr><th>#</th><th>Repository</th><th>Mảng</th><th>Điểm yếu của bản gốc</th><th>Phần tương ứng trong MeMuse</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
+    <section class="card rows links">
+      <h2>Thêm</h2>
+      <a class="set" href="/guide.html"><span><b>Hướng dẫn</b><small>Các bước bắt đầu và lỗi thường gặp.</small></span><i>›</i></a>
+      <a class="set" href="/accounts"><span><b>Quản lý tài khoản chi tiết</b><small>Giới hạn an toàn, bật tắt và xoá nhiều tài khoản.</small></span><i>›</i></a>
+      <a class="set" href="/api-agent"><span><b>Kết nối công cụ AI</b><small>Cho Claude Code, Cursor, n8n gọi MeMuse.</small></span><i>›</i></a>
+      <a class="set" href="/tools.html"><span><b>Công cụ thử nghiệm</b><small>Âm nhạc, dựng cảnh, tài liệu và phân tích.</small></span><i>›</i></a>
+      <label class="set"><span><b>Dùng Muse4AI khi MeMuse hết tài khoản</b><small>Tốn lượt của tài khoản trong Muse4AI trên máy này.</small></span><input type="checkbox" class="tog" id="chk-m4-fallback" /></label>
     </section>
   </main>
 
+  <div class="toast" id="toast" role="status"></div>
   <script src="/i18n-dict.js" defer></script>
   <script src="/i18n.js" defer></script>
   <script src="/shell.js" defer></script>
   <script src="/update-chip.js" defer></script>
-  <script type="module" src="/app.js"></script>
+  <script src="/settings.js" defer></script>
 </body>
 </html>

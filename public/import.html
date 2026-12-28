@@ -15,11 +15,9 @@
     <nav aria-label="Chính">
       <a href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Studio</a>
       <a href="/studio.html#queue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Hàng chờ</a>
-      <a href="/studio.html#batch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8.5 4.3L12 12.6 3.5 8.3zM4 12.4l8 4 8-4M4 16.2l8 4 8-4"/></svg>Hàng loạt</a>
       <a href="/studio.html#library"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="13" height="13" rx="2.5"/><path d="M4 8v9.5A2.5 2.5 0 0 0 6.500 20H16M8 15l3.500-3.500L17 17"/></svg>Thư viện</a>
       <a href="/import.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c1.900.8 3 2.600 3 4.900"/></svg>Tài khoản</a>
       <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Cài đặt</a>
-      <a href="/guide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg>Hướng dẫn</a>
     </nav>
     <div class="seg side-mode" role="group" aria-label="Màu giao diện">
       <button type="button" data-mode="0">Sáng</button><button type="button" data-mode="1">Tối</button>
@@ -38,35 +36,34 @@
           <p id="engine-line">Đang kiểm tra trình duyệt…</p>
         </div>
         <div class="head-acts">
-          <button type="button" class="btn" id="btn-one">Đăng nhập 1 tài khoản bằng trình duyệt</button>
-          <a class="btn plain" href="/accounts">Quản lý nâng cao</a>
+          <button type="button" class="btn" id="btn-one">Đăng nhập 1 tài khoản</button>
+          <button type="button" class="btn black" id="btn-many" aria-expanded="false" aria-controls="import-card">Nhập nhiều tài khoản</button>
         </div>
       </header>
 
       <div class="one-line" id="one-line" role="status" hidden></div>
-      <div class="stats" id="stats" aria-live="polite"></div>
 
       <!-- Nhập nhiều tài khoản -->
-      <section class="card" aria-labelledby="h-import">
+      <section class="card" id="import-card" aria-labelledby="h-import" hidden>
         <h2 id="h-import">Nhập nhiều tài khoản</h2>
 
         <div class="step">
           <span class="step-n">1</span>
           <div class="step-b">
             <div class="step-h">
-              <label for="acc-text">Dán danh sách tài khoản, mỗi dòng một tài khoản</label>
+              <label for="acc-text">Dán tài khoản, mỗi dòng một tài khoản</label>
               <label class="btn file-btn">Chọn file .txt<input type="file" id="acc-file" accept=".txt,.csv,text/plain" hidden /></label>
             </div>
-            <textarea id="acc-text" rows="7" spellcheck="false" placeholder="email@gmail.com|matkhau&#10;email@gmail.com:matkhau&#10;email@gmail.com|matkhau|MA2FA&#10;email@gmail.com|matkhau|http://user:pass@proxy:port&#10;MUSE4AI_TEAM_V2|…   hoặc cookie JSON"></textarea>
-            <p class="hint" data-i18n-html>MeMuse tự nhận dạng từng dòng: email kèm mật khẩu (ngăn bằng <code>|</code>, <code>:</code> hoặc dấu cách), mã 2FA, cookie, gói <code>MUSE4AI_TEAM_V2</code>. Dòng bắt đầu bằng <code>#</code> được bỏ qua.</p>
+            <textarea id="acc-text" rows="6" spellcheck="false" placeholder="email@gmail.com|matkhau&#10;email@gmail.com|matkhau|MA2FA"></textarea>
+            <details class="fold"><summary>Các kiểu dòng nhận được</summary><p class="hint" data-i18n-html>MeMuse tự nhận dạng từng dòng: email kèm mật khẩu (ngăn bằng <code>|</code>, <code>:</code> hoặc dấu cách), mã 2FA, cookie, gói <code>MUSE4AI_TEAM_V2</code>. Dòng bắt đầu bằng <code>#</code> được bỏ qua.</p></details>
           </div>
         </div>
 
         <div class="step">
           <span class="step-n">2</span>
           <div class="step-b">
-            <div class="step-h"><span class="step-t">Proxy cho các tài khoản này</span></div>
-            <div class="modes" id="modes" role="radiogroup" aria-label="Cách dùng proxy"></div>
+            <div class="step-h"><label class="step-t" for="px-mode">Proxy</label></div>
+            <select id="px-mode" class="pick"></select><p class="hint" id="px-desc"></p>
             <div id="px-box" hidden>
               <div class="step-h">
                 <label for="px-text" id="px-label">Danh sách proxy</label>
@@ -77,21 +74,24 @@
               </div>
               <textarea id="px-text" rows="5" spellcheck="false" placeholder="host:port:user:pass&#10;http://user:pass@host:port&#10;socks5://host:port"></textarea>
             </div>
-            <p class="hint">Dòng tài khoản nào đã ghi kèm proxy thì luôn dùng proxy đó.</p>
           </div>
         </div>
 
         <div class="step">
           <span class="step-n">3</span>
           <div class="step-b">
-            <div class="step-h"><span class="step-t">Kiểm tra trước khi chạy</span></div>
+            <div class="step-h"><span class="step-t">Kiểm tra và chạy</span></div>
             <div class="pv-sum" id="pv-sum">Dán danh sách ở bước 1 để xem MeMuse nhận được những gì.</div>
             <div class="problems" id="pv-problems" hidden></div>
             <div class="grid-table" id="pv-table" hidden></div>
             <div class="run-row">
-              <label class="inline">Chạy cùng lúc <input type="number" id="opt-conc" min="1" max="6" value="3" /> tài khoản</label>
-              <label class="inline"><input type="checkbox" id="opt-headless" checked /> Chạy ngầm, không hiện cửa sổ</label>
-              <label class="inline"><input type="checkbox" id="opt-manual" /> Mở cửa sổ khi cần tự tay xác minh</label>
+              <details class="fold"><summary>Tuỳ chọn</summary>
+                <div class="opts-col">
+                  <label class="inline">Chạy cùng lúc <input type="number" id="opt-conc" min="1" max="6" value="3" /> tài khoản</label>
+                  <label class="inline"><input type="checkbox" id="opt-headless" checked /> Chạy ngầm, không hiện cửa sổ</label>
+                  <label class="inline"><input type="checkbox" id="opt-manual" /> Mở cửa sổ khi cần tự tay xác minh</label>
+                </div>
+              </details>
               <button type="button" class="btn black big" id="btn-start" disabled>Bắt đầu nhập</button>
             </div>
           </div>
@@ -127,7 +127,7 @@
       <section class="card" aria-labelledby="h-saved">
         <div class="card-h">
           <h2 id="h-saved">Tài khoản đã lưu</h2>
-          <input type="search" class="search" id="saved-search" placeholder="Tìm email hoặc tên" aria-label="Tìm tài khoản" />
+          <input type="search" class="search" id="saved-search" hidden placeholder="Tìm email hoặc tên" aria-label="Tìm tài khoản" />
         </div>
         <div class="filters" id="saved-filters"></div>
         <div class="grid-table" id="saved-table"></div>

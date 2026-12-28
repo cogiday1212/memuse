@@ -6,7 +6,6 @@
   let selectedIds = new Set();
   let lastData = null;
   let refreshTimer = null;
-  let importPollTimer = null;
   let govDirty = false;
 
   const esc = (v) =>
@@ -65,7 +64,6 @@
     if (currentFilter === "busy") return item.group === "busy";
     if (currentFilter === "cooldown") return item.group === "cooldown" || Boolean(item.cooldown_until && item.cooldown_until > Date.now());
     if (currentFilter === "manual") return item.group === "needs_login" || item.group === "offline" || !item.muse_ready;
-    if (currentFilter === "has_cookie") return item.has_cookies;
     return true;
   }
 
@@ -144,7 +142,6 @@
       busy: allItems.filter((x) => x.group === "busy").length,
       cooldown: allItems.filter((x) => x.group === "cooldown" || (x.cooldown_until && x.cooldown_until > Date.now())).length,
       manual: allItems.filter((x) => x.group === "needs_login" || x.group === "offline" || !x.muse_ready).length,
-      has_cookie: allItems.filter((x) => x.has_cookies).length,
     };
     const labels = {
       all: "Tất cả",
@@ -152,7 +149,6 @@
       busy: "Đang chạy",
       cooldown: "Đang nghỉ",
       manual: "Cần xử lý tay",
-      has_cookie: "Có cookie",
     };
     document.querySelectorAll("#filter-pills .f-pill").forEach((btn) => {
       const k = btn.dataset.filter;
@@ -166,7 +162,7 @@
     if (item.group === "busy") return `<span class="chip busy">Đang chạy</span>`;
     if (item.group === "ready") {
       if (item.execution?.reason === "safety_governor_standby") return `<span class="chip ok">Sẵn sàng</span>`;
-      if (item.execution?.reason && item.execution.reason !== "") return `<span class="chip warn">Sẵn sàng · ${esc(item.execution.reason)}</span>`;
+      if (item.execution?.reason && item.execution.reason !== "") return `<span class="chip ok" title="${esc(item.execution.reason)}">Sẵn sàng</span>`;
       return `<span class="chip ok">Sẵn sàng</span>`;
     }
     if (item.group === "cooldown" || cd) return `<span class="chip warn">Đang nghỉ ${esc(cd || "")}</span>`;
@@ -178,7 +174,7 @@
     const filtered = allItems.filter(matchesFilter);
     const tbody = $("acc-tbody");
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center">Không có tài khoản nào khớp bộ lọc.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center">Không có tài khoản nào khớp bộ lọc.</td></tr>`;
       updateSelCount();
       return;
     }
@@ -192,28 +188,18 @@
         return `<tr data-id="${esc(item.id)}">
           <td><input type="checkbox" class="chk-inline row-chk" data-id="${esc(item.id)}" ${checked} /></td>
           <td>
-            <div>${esc(item.alias)}</div>
-            <div class="mono">${esc(item.email || "—")}</div>
+            <div>${esc(item.email || item.alias)}</div>
           </td>
-          <td><span class="chip">${esc(item.source)}</span></td>
           <td>${groupChip(item)}</td>
           <td class="mono">
-            <div>${esc(item.exit_ip_masked || "—")}</div>
-            <div>${esc(item.country)}${item.proxy_port ? ` · :${esc(item.proxy_port)}` : ""}${item.proxy_key === "vpn:direct" ? " · Direct" : ""}</div>
-          </td>
-          <td>
-            <span class="ck-badge ${item.has_one_tap ? "on" : "off"}">1Tap</span>
-            <span class="ck-badge ${item.has_hatch_sess ? "on" : "off"}">Sess</span>
-            <span class="ck-badge ${item.has_vml ? "on" : "off"}">VML</span>
-            <span class="mono">${item.cookie_count}</span>
+            ${esc([item.exit_ip_masked, item.country].filter(Boolean).join(" · ") || "—")}
           </td>
           <td class="mono">${item.today_count} / <span style="color:${item.fail_count > 0 ? "var(--warn)" : "var(--muted)"}">${item.fail_count}</span></td>
           <td class="note-cell" title="${esc(item.notes)}">${esc(item.notes || "—")}</td>
           <td>
             <div class="row" style="gap:4px;flex-wrap:nowrap">
               <button class="act-btn" data-row-act="${toggleAction}" data-id="${esc(item.id)}">${toggleLabel}</button>
-              <button class="act-btn" data-row-act="clear_cooldown" data-id="${esc(item.id)}" ${cdActive || item.fail_count > 0 ? "" : 'style="opacity:0.55"'}>Bỏ nghỉ</button>
-              <button class="act-btn" data-row-act="copy_ip" data-id="${esc(item.id)}">Chép</button>
+              ${cdActive || item.fail_count > 0 ? `<button class="act-btn" data-row-act="clear_cooldown" data-id="${esc(item.id)}">Bỏ nghỉ</button>` : ""}
               <button class="act-btn danger" data-row-act="delete" data-id="${esc(item.id)}">Xoá</button>
             </div>
           </td>
@@ -225,6 +211,7 @@
 
   function updateSelCount() {
     $("sel-count").textContent = `${selectedIds.size} đã chọn`;
+    $("sel-count").hidden = $("bulk-acts").hidden = selectedIds.size === 0;
   }
 
   async function loadAccounts(silent = false) {
@@ -277,7 +264,6 @@
   }
 
   function bindEvents() {
-    $("btn-refresh").onclick = () => loadAccounts(false);
     $("btn-stop-idle").onclick = async () => {
       try {
         const res = await api("/api/kameleo/stop-idle", { method: "POST", body: "{}" });
@@ -286,11 +272,6 @@
       } catch (err) {
         toast(`Lỗi: ${err.message}`, true);
       }
-    };
-
-    $("chk-auto-refresh").onchange = (e) => {
-      clearInterval(refreshTimer);
-      if (e.target.checked) refreshTimer = setInterval(() => loadAccounts(true), 5000);
     };
 
     ["gov-max-global", "gov-rest-min", "gov-rest-max", "gov-hourly-cap", "gov-stagger-min", "gov-stagger-max", "gov-max-queue"].forEach((id) => {
@@ -347,14 +328,6 @@
       if (!btn) return;
       const id = btn.dataset.id;
       const act = btn.dataset.rowAct;
-      if (act === "copy_ip") {
-        const it = allItems.find((x) => x.id === id);
-        if (it) {
-          const line = `${it.alias}|${it.email}|${it.country}|${it.exit_ip_masked || ""}|${it.group}|${it.notes || ""}`;
-          navigator.clipboard.writeText(line).then(() => toast(`Đã chép ${it.alias}`)).catch(() => toast(line));
-        }
-        return;
-      }
       runBulk(act, [id]);
     });
 
@@ -371,114 +344,6 @@
       navigator.clipboard.writeText(lines.join("\n")).then(() => toast(`Đã chép ${lines.length} dòng.`)).catch(() => toast("Không chép được.", true));
     };
 
-    // Import / Auto-Login Drawer (User/Pass + Proxy List)
-    const updateImportCounters = () => {
-      const accLines = ($("inp-import-text").value || "").split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("#"));
-      const pxLines = ($("inp-import-proxies").value || "").split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("#"));
-      const maxPx = Math.max(1, Math.min(20, Number($("inp-import-maxpx").value) || 3));
-      $("lbl-acc-count").textContent = String(accLines.length);
-      $("lbl-px-count").textContent = `${pxLines.length} proxy, đủ cho ${pxLines.length * maxPx} tài khoản`;
-    };
-    const loadSavedPoolHint = async () => {
-      try {
-        const s = await api("/api/proxies171/summary");
-        $("lbl-saved-pool").textContent = `Proxy đã lưu: ${s.healthyPorts ?? s.totalPorts ?? 0} đang sống trên tổng ${s.totalPorts ?? 0}`;
-      } catch {
-        $("lbl-saved-pool").textContent = "Proxy đã lưu: không đọc được.";
-      }
-    };
-    $("btn-toggle-import").onclick = () => {
-      const opening = !$("import-drawer").classList.contains("open");
-      $("import-drawer").classList.toggle("open");
-      if (opening) {
-        updateImportCounters();
-        loadSavedPoolHint();
-      }
-    };
-    $("btn-close-import").onclick = () => $("import-drawer").classList.remove("open");
-    $("inp-import-text").addEventListener("input", updateImportCounters);
-    $("inp-import-proxies").addEventListener("input", updateImportCounters);
-    $("inp-import-maxpx").addEventListener("input", updateImportCounters);
-    $("inp-import-file").onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      $("inp-import-text").value = await file.text();
-      updateImportCounters();
-      toast(`Đã nạp ${file.name}`);
-    };
-    $("inp-import-px-file").onchange = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      $("inp-import-proxies").value = await file.text();
-      updateImportCounters();
-      toast(`Đã nạp ${file.name}`);
-    };
-    $("btn-start-import").onclick = async () => {
-      const text = ($("inp-import-text").value || "").trim();
-      if (!text) return toast("Chưa dán danh sách tài khoản.", true);
-      try {
-        const res = await api("/api/kameleo/autologin", {
-          method: "POST",
-          body: JSON.stringify({
-            text,
-            proxyText: $("inp-import-proxies").value || "",
-            proxyMode: $("sel-import-pxmode").value || "auto",
-            maxPerProxy: Number($("inp-import-maxpx").value) || 3,
-            country: $("sel-import-country").value,
-            concurrency: Number($("inp-import-conc").value) || 3,
-            headless: $("chk-import-headless").checked,
-            openOnManual: $("chk-import-openmanual").checked,
-          }),
-        });
-        renderImportStatus(res);
-        toast(`Đang nhập ${res.total || 0} tài khoản.`);
-        pollImportStatus();
-      } catch (err) {
-        toast(`Lỗi: ${err.message}`, true);
-      }
-    };
-  }
-
-  function renderImportStatus(st) {
-    if (!st) return;
-    const sum = $("import-summary-line");
-    sum.textContent = `${st.running ? "Đang chạy" : "Hoàn tất"}: ${st.done ?? 0}/${st.total ?? 0} · Xong: ${st.readyCount ?? 0} · Cần xử lý tay: ${st.manualCount ?? 0} · Lỗi: ${st.failedCount ?? 0}${st.proxyCount ? ` (${st.proxyCount} proxy)` : ""}`;
-    const tbody = $("import-progress-tbody");
-    const items = Array.isArray(st.items) ? st.items : [];
-    if (!items.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center">Chưa có lượt nhập nào.</td></tr>`;
-      return;
-    }
-    tbody.innerHTML = items
-      .map((it) => {
-        const cls = it.status === "ready" ? "ok" : it.status === "failed" ? "err" : it.status === "running" ? "busy" : it.status === "queued" ? "" : "warn";
-        return `<tr>
-          <td class="mono">${esc(it.index)}</td>
-          <td><div>${esc(it.alias)}</div><div class="mono">${esc(it.email || "")}</div></td>
-          <td><span class="chip">${esc(it.kind || "")}</span></td>
-          <td class="mono">${esc(it.proxyLabel || "Pool")}</td>
-          <td class="mono">${esc(it.exitIpMasked || "—")}</td>
-          <td><span class="chip ${cls}">${esc(it.status)}</span></td>
-          <td class="note-cell" title="${esc(it.note || "")}">${esc(it.note || "")}</td>
-        </tr>`;
-      })
-      .join("");
-  }
-
-  async function pollImportStatus() {
-    clearInterval(importPollTimer);
-    importPollTimer = setInterval(async () => {
-      try {
-        const st = await api("/api/kameleo/autologin");
-        renderImportStatus(st);
-        if (!st.running) {
-          clearInterval(importPollTimer);
-          loadAccounts(true);
-        }
-      } catch {
-        clearInterval(importPollTimer);
-      }
-    }, 2000);
   }
 
   bindEvents();

@@ -27,6 +27,7 @@ import {
   checkProfilePath,
   classifyGatewaySignal,
   classifyMuseReply,
+  ASYNC_MEDIA_PROMISE_RE,
   fieldBytes,
   fieldVarint,
   HandshakeError,
@@ -285,6 +286,15 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     assert.equal(classifyMuseReply("The hourly video-generation limit has been reached"), "quota");
     assert.equal(classifyMuseReply("You've hit the weekly video limit"), "quota");
     assert.equal(classifyMuseReply("This goes against meta policies"), "refused");
+    assert.equal(classifyMuseReply("I couldn't render this one — video generation has hit its limit for the last 7 days, so no clip was produced."), "quota");
+    assert.equal(classifyMuseReply("I couldn't render this one yet — you're still at the video limit for the last 7 days, so no MP4 was produced."), "quota");
+    assert.equal(classifyMuseReply("I couldn't make this clip — video generation isn't available for this account in its country or region."), "region");
+    assert.equal(classifyMuseReply("I couldn't make the video — video generation isn't available in your country or region."), "region");
+    for (const s of ["Got it — generating your 15-second vertical self-tape take now.", "Generating your 15-second vertical self-tape — still in medium framing.", "Animating your image now — 10-second clip."]) {
+      assert.ok(ASYNC_MEDIA_PROMISE_RE.test(s), s);
+      assert.equal(classifyMuseReply(s), "unknown");
+    }
+    assert.ok(!ASYNC_MEDIA_PROMISE_RE.test("I couldn't finish this take — the service failed twice."));
     assert.equal(classifyGatewaySignal(429, null, "rate limit"), "quota");
     assert.equal(publicMuseText("Hello [[hatch_widget:123]]"), "Hello");
     assert.deepEqual(readMuseChoices([{ kind: "option", data: { options: ["A", "B", "A"] } }]), [{ options: ["A", "B"] }]);
@@ -381,7 +391,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     const pub = path.join(PUBLIC_ROOT, "public");
     assert.ok(fs.readFileSync(path.join(pub, "studio.html"), "utf8").includes(storeUrl));
     assert.ok(fs.readFileSync(path.join(pub, "import.html"), "utf8").includes(storeUrl));
-    for (const page of ["index.html", "accounts.html", "api-agent.html", "guide.html"]) {
+    for (const page of ["index.html", "tools.html", "accounts.html", "api-agent.html", "guide.html"]) {
       const html = fs.readFileSync(path.join(pub, page), "utf8");
       assert.ok(html.includes(storeUrl), `${page} must link to the store`);
       assert.match(html, /<aside class="side">[\s\S]*side-store[\s\S]*<\/aside>/, `${page} needs the shared sidebar`);
@@ -980,13 +990,13 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     const studioKeys = new Set(keys);
     // The advanced pages are translated as they render (data-i18n-auto), so their scripts hold plain Vietnamese.
     const VIET = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹàáãâèéêìíòóôõùúýĩũ]/i;
-    for (const f of ["app.js", "accounts.js", "api-agent.js", "guide.js"]) {
+    for (const f of ["settings.js", "app.js", "accounts.js", "api-agent.js", "guide.js"]) {
       for (const m of read(f).matchAll(/"(?:[^"\\\n<>`$]|\\.)*"/g)) if (VIET.test(m[0])) add(JSON.parse(m[0]));
     }
-    for (const f of ["studio.html", "import.html", "index.html", "accounts.html", "api-agent.html", "guide.html"]) {
+    for (const f of ["studio.html", "import.html", "index.html", "tools.html", "accounts.html", "api-agent.html", "guide.html"]) {
       let html = read(f);
       const scripts = [...html.matchAll(/<script (?:type="module" )?src="([^"]+)"/g)].map((m) => m[1]);
-      const own = scripts.findIndex((x) => /^\/(studio|import|app|accounts|api-agent|guide)\.js$/.test(x));
+      const own = scripts.findIndex((x) => /^\/(studio|import|settings|app|accounts|api-agent|guide)\.js$/.test(x));
       assert.ok(scripts.includes("/i18n-dict.js") && scripts.indexOf("/i18n-dict.js") < scripts.indexOf("/i18n.js") && scripts.indexOf("/i18n.js") < own, `${f} loads the dictionary and i18n.js before its own script`);
       const block = /<(\w+)[^>]*\sdata-i18n-html[^>]*>([\s\S]*?)<\/\1>/g;
       for (const m of html.matchAll(block)) add(m[2].trim().replace(/\s+/g, " "));
@@ -1038,7 +1048,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     assert.equal(en.tx("Mỗi tài khoản một proxy: dòng proxy 2 không đọc được."), "One proxy per account: proxy line 2 could not be read.");
     assert.match(load("zh").tx("Quá tải proxy: có 9 acc nhưng chỉ 1 proxy tĩnh (giới hạn tối đa 3 acc/proxy = 3 slot). Hãy dán thêm proxy hoặc tăng giới hạn."), /^代理不足：有 9 个账号，但只有 1 个静态代理/);
     // Those sentences still exist in the server exactly as the dictionary expects them.
-    const bridge = [path.join(PUBLIC_ROOT, "src", "kameleo-bridge.mjs"), ...["app.js", "accounts.js", "api-agent.js", "guide.js"].map((f) => path.join(pub, f))].map((f) => fs.readFileSync(f, "utf8")).join("\n").replaceAll("\\n", "\n");
+    const bridge = [path.join(PUBLIC_ROOT, "src", "kameleo-bridge.mjs"), path.join(PUBLIC_ROOT, "src", "muse-gateway.mjs"), ...["settings.js", "app.js", "accounts.js", "api-agent.js", "guide.js"].map((f) => path.join(pub, f))].map((f) => fs.readFileSync(f, "utf8")).join("\n").replaceAll("\\n", "\n");
     for (const key of dict.patterns) {
       const fixed = key.split(/\{\d+\}/).filter((part) => part.length > 3);
       assert.ok(fixed.every((part) => bridge.includes(part)), `server still writes: ${key}`);
@@ -1132,6 +1142,47 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       delete k._kFetch;
       delete k._pickFingerprint;
       app.db.db.prepare("DELETE FROM kameleo_profiles WHERE id = 'kp-404'").run();
+    }
+  });
+
+  await t.test("32. An account that is only resting is reported as resting, not as 'please sign in'", async () => {
+    const now = app.db.now();
+    const until = Date.now() + 5 * 60_000;
+    app.db.db.prepare("INSERT INTO kameleo_profiles (id, kameleo_profile_id, alias, country, proxy_key, state, muse_ready, cooldown_until, created_at, updated_at) VALUES ('kp-rest', 'native:rest-acc', 'rest-acc', 'US', 'vpn:direct', 'ready', 1, ?, ?, ?)").run(until, now, now);
+    try {
+      const err = app.gateway._noReadyAccountError("rest-acc");
+      assert.deepEqual([err.code, err.statusCode], ["ACCOUNT_COOLDOWN", 429]);
+      assert.match(err.message, /đang nghỉ, dùng lại được sau khoảng 5 phút/);
+      assert.ok(err.retryAfterSec > 200 && err.retryAfterSec <= 300);
+      assert.match(app.gateway._noReadyAccountError("nobody").message, /Chưa có tài khoản Muse/);
+    } finally {
+      app.db.db.prepare("DELETE FROM kameleo_profiles WHERE id = 'kp-rest'").run();
+    }
+  });
+
+  await t.test("33. Cancelling a running job stops the wait and frees its slot", async () => {
+    const page = { evaluate: async (fn, arg) => fn(arg), isClosed: () => false };
+    const nm = app.kameleo.noiseManager;
+    const prevConnect = nm.ensureConnected, prevNoise = globalThis.__memuseNoise, prevExec = app.kameleo.executeNativeMuseJob;
+    nm.ensureConnected = async () => ({ page, lastUsedAt: Date.now() });
+    globalThis.__memuseNoise = new Proxy({}, { get: (_, k) => async () => (k === "history" ? { status: 200, history: { turns: [] } } : { open: true, events: [], ok: true }) });
+    const now = app.db.now();
+    app.db.db.prepare("INSERT INTO kameleo_profiles (id, kameleo_profile_id, alias, country, proxy_key, state, muse_ready, created_at, updated_at) VALUES ('kp-cancel', 'native:cancel-acc', 'cancel-acc', 'US', 'vpn:direct', 'ready', 1, ?, ?)").run(now, now);
+    try {
+      // The real waiting loop, following a video that never arrives.
+      app.kameleo.executeNativeMuseJob = ({ jobId, isCancelled }) =>
+        nm.runJob({ jobId, kind: "video", prompt: "x", row: { alias: "cancel-acc" }, resumeOnly: true, existingSessionId: "sess-1", isCancelled });
+      const before = app.gateway._activeRunning;
+      const made = await app.gateway.createMuseJob({ kind: "video", prompt: "x", account: "cancel-acc", request_id: "cancel-1" });
+      const id = made.jobs[0].id;
+      const until = async (ok) => { for (let n = 0; n < 60 && !ok(); n++) await new Promise((r) => setTimeout(r, 100)); return ok(); };
+      assert.ok(await until(() => app.gateway._activeRunning === before + 1), "job started");
+      app.gateway.cancelMuseJob(id);
+      assert.ok(await until(() => app.gateway._activeRunning === before), "slot freed within seconds");
+      assert.equal(app.db.db.prepare("SELECT status FROM muse_jobs WHERE id = ?").get(id).status, "cancelled");
+    } finally {
+      nm.ensureConnected = prevConnect; globalThis.__memuseNoise = prevNoise; app.kameleo.executeNativeMuseJob = prevExec;
+      app.db.db.prepare("DELETE FROM kameleo_profiles WHERE id = 'kp-cancel'").run();
     }
   });
 });

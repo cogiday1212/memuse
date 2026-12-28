@@ -41,7 +41,6 @@ async function loadOverview() {
     const pillM = $("#pill-muse4ai");
     pillM.textContent = !ov.muse4aiFallback ? "Muse4AI: không dùng" : m.online ? "Muse4AI: đang mở" : "Muse4AI: chưa mở";
     pillM.className = `pill ${ov.muse4aiFallback ? (m.online ? "ok" : "warn") : ""}`;
-    $("#chk-m4-fallback").checked = Boolean(ov.muse4aiFallback);
 
     const km = ov.kameleo || {};
     const pillK = $("#pill-kameleo");
@@ -887,40 +886,6 @@ $("#btn-px-import")?.addEventListener("click", async () => {
   }
 });
 
-// This PC: start with Windows, and whether Muse4AI may take over
-async function loadAppCard() {
-  const box = $("#chk-autostart");
-  try {
-    const st = await api("/api/app/autostart");
-    box.checked = st.enabled;
-    box.disabled = !st.supported;
-    if (!st.supported) $("#autostart-note").textContent = "Chỉ có ở bản MeMuse.exe.";
-  } catch (e) {
-    $("#autostart-note").textContent = `Lỗi: ${e.message}`;
-  }
-}
-$("#chk-autostart").addEventListener("change", async (e) => {
-  const want = e.target.checked;
-  try {
-    const st = await api("/api/app/autostart", { method: "POST", body: JSON.stringify({ enabled: want }) });
-    e.target.checked = st.enabled;
-    $("#autostart-note").textContent = st.enabled ? "Đã bật: lần sau đăng nhập Windows, MeMuse tự chạy ngầm." : "Đã tắt.";
-  } catch (err) {
-    e.target.checked = !want;
-    $("#autostart-note").textContent = `Lỗi: ${err.message}`;
-  }
-});
-$("#chk-m4-fallback").addEventListener("change", async (e) => {
-  const want = e.target.checked;
-  try {
-    await api("/api/settings", { method: "POST", body: JSON.stringify({ muse4aiFallback: want }) });
-  } catch {
-    e.target.checked = !want;
-  }
-  await loadOverview();
-});
-
-loadAppCard();
 loadOverview();
 loadCountryPool171();
 loadKameleoPanel();

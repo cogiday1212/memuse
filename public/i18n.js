@@ -128,7 +128,11 @@
       location.reload();
     });
     const mode = side.querySelector(".side-mode");
-    side.insertBefore(sel, mode ? mode.nextSibling : null);
+    if (!mode) return side.append(sel);
+    const foot = document.createElement("div");
+    foot.className = "side-foot";
+    mode.replaceWith(foot);
+    foot.append(mode, sel);
   }
 
   document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;

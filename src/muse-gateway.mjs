@@ -1014,6 +1014,30 @@ export class MuseGateway {
     return out;
   }
 
+  /** Accounts that are only cooling down must not be reported as "please sign in". */
+  _noReadyAccountError(preferred = "auto") {
+    const now = Date.now();
+    const wanted = String(preferred || "auto").toLowerCase();
+    const named = wanted !== "auto";
+    const all = this.kameleo ? this.kameleo.listProfiles() : [];
+    const pool = named ? all.filter((p) => p.alias?.toLowerCase() === wanted || p.email?.toLowerCase() === wanted) : all;
+    const until = pool
+      .filter((p) => p.museReady && Number(p.cooldownUntil) > now)
+      .map((p) => Number(p.cooldownUntil))
+      .sort((a, b) => a - b)[0];
+    if (!until) return new Error(NO_ACCOUNT_MESSAGE);
+    const minutes = Math.max(1, Math.ceil((until - now) / 60000));
+    const err = new Error(
+      named
+        ? `Tài khoản này đang nghỉ, dùng lại được sau khoảng ${minutes} phút. Chọn Tự động để dùng tài khoản khác.`
+        : `Mọi tài khoản đang nghỉ, dùng lại được sau khoảng ${minutes} phút.`
+    );
+    err.code = "ACCOUNT_COOLDOWN";
+    err.statusCode = 429;
+    err.retryAfterSec = Math.ceil((until - now) / 1000);
+    return err;
+  }
+
   _pickLocalReadyAccount(preferred = "auto", { excludeAliases = new Set(), avoidProxyKeys = new Set(), peekOnly = false, ignoreInFlight = false, kind = "" } = {}) {
     if (!this.kameleo) return null;
     const allowVideoQuotaCooldown = kind === "chat";
@@ -1720,7 +1744,7 @@ export class MuseGateway {
         if (!sub.ok) throw new Error(sub.data?.detail || `Muse4AI error (${sub.status})`);
         return { ok: true, engine: "muse4ai-bridge", ...sub.data };
       }
-      throw new Error(NO_ACCOUNT_MESSAGE);
+      throw this._noReadyAccountError(preferredAccount);
     }
 
     const safetyLimits = this.getSafetyLimits();
@@ -1861,6 +1885,7 @@ export class MuseGateway {
               existingSessionId: existingConversationId,
               headless,
               execMode,
+              isCancelled: checkCancelled,
               precompressImageFn: (buf, mime) => precompressReferenceImageBuffer(buf, mime, 1.8 * 1024 * 1024),
               onProgress: ({ threadUrl, conversationId: cid }) => {
                 this.memuseDb.db
@@ -1870,8 +1895,8 @@ export class MuseGateway {
               },
             });
             lastErr = null;
-            if (execRes?.status === "failed" && execRes?.errorCode === "HET_TOKEN_3H" && allowFailover && !resumeOnly && attempt < maxAttempts) {
-              this._recordTelemetry(curAlias, false, "HET_TOKEN_3H");
+            if (execRes?.status === "failed" && ["HET_TOKEN_3H", "REGION_UNSUPPORTED"].includes(execRes?.errorCode) && allowFailover && !resumeOnly && attempt < maxAttempts) {
+              this._recordTelemetry(curAlias, false, execRes.errorCode);
               continue;
             }
             break;

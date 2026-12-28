@@ -13,7 +13,6 @@
     <div class="logo"><span class="mark">M</span> MeMuse</div>
     <nav id="nav" aria-label="Chính"></nav>
     <div class="side-pool">
-      <h2>Máy chủ</h2>
       <div class="pool"><span class="dot" id="pool-dot"></span><div><b id="pool-main">Đang kiểm tra…</b><small id="pool-sub"></small></div></div>
     </div>
     <div class="seg side-mode" role="group" aria-label="Màu giao diện">
@@ -41,6 +40,7 @@
             <select id="dur" class="chip" aria-label="Thời lượng"><option value="5">5 giây</option><option value="10" selected>10 giây</option><option value="15">15 giây</option></select>
             <select id="num" class="chip" aria-label="Số bản"><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option></select>
           </span>
+          <a class="btn plain many" href="#batch" title="Mỗi dòng một mô tả, chạy lần lượt">Nhiều mô tả</a>
           <span class="count" id="count"></span>
           <button type="submit" class="send" id="send" title="Gửi (Enter)" aria-label="Gửi"></button>
         </div>
@@ -56,7 +56,7 @@
     </section>
 
     <section class="view" id="v-batch" hidden>
-      <header class="head"><div><h1>Hàng loạt</h1><p>Mỗi dòng là một mô tả, tối đa 20 dòng một lô.</p></div></header>
+      <header class="head"><div><a class="crumb" href="#studio">‹ Studio</a><h1>Nhiều mô tả</h1><p>Mỗi dòng là một mô tả, tối đa 20 dòng một lô.</p></div></header>
       <form class="panel" id="batch">
         <label for="b-name">Tên lô</label>
         <input id="b-name" maxlength="60" placeholder="Ví dụ: Áo thun tuần 1" />

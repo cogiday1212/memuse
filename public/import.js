@@ -87,14 +87,11 @@
   let savedProxyCount = null;
 
   function renderModes() {
-    $("#modes").replaceChildren(...MODES.map((m) => {
-      const extra = m.id === "saved" && savedProxyCount !== null
-        ? savedProxyCount > 0 ? Tx` Đang có ${savedProxyCount} proxy.` : tx(" Chưa có proxy nào: sẽ đi bằng mạng của máy.")
-        : "";
-      return el("button", { type: "button", class: "mode", role: "radio", "aria-checked": String(m.id === mode), onclick: () => { mode = m.id; remember(); renderModes(); schedulePreview(0); } },
-        el("b", {}, m.title), el("small", {}, m.desc + extra));
-    }));
     const m = modeOf();
+    $("#px-mode").replaceChildren(...MODES.map((x) => el("option", { value: x.id, selected: x.id === mode }, x.title)));
+    $("#px-desc").textContent = m.desc + (m.id === "saved" && savedProxyCount !== null
+      ? savedProxyCount > 0 ? Tx` Đang có ${savedProxyCount} proxy.` : tx(" Chưa có proxy nào: sẽ đi bằng mạng của máy.")
+      : "");
     $("#px-box").hidden = !m.list;
     $("#cap-wrap").hidden = !m.cap;
     if (m.label) $("#px-label").textContent = m.label;
@@ -297,6 +294,8 @@
     try {
       const res = await fetch("/api/accounts/import-report?format=txt");
       if (!res.ok) throw new Error(tx("Không lấy được danh sách lỗi."));
+      importTouched = true;
+      showImport(true);
       $("#acc-text").value = await res.text();
       schedulePreview(0);
       $("#h-import").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -307,7 +306,13 @@
   }
 
   // ---------- Tài khoản đã lưu ----------
-  let accounts = [], savedFilter = "all";
+  let accounts = [], savedFilter = "all", importTouched = false;
+  /** Khung nhập: tự mở khi chưa có tài khoản nào, sau đó theo ý người dùng. */
+  function showImport(on) {
+    $("#import-card").hidden = !on;
+    $("#btn-many").setAttribute("aria-expanded", String(on));
+    $("#btn-many").textContent = on && accounts.length ? tx("Đóng khung nhập") : tx("Nhập nhiều tài khoản");
+  }
   const GROUP = { ready: ["ok", tx("Sẵn sàng")], busy: ["run", tx("Đang tạo")], cooldown: ["warn", tx("Đang nghỉ")] };
   const groupOf = (a) => GROUP[a.group] || ["bad", tx("Cần đăng nhập lại")];
   const groupKey = (a) => (a.group === "ready" || a.group === "busy" ? "ok" : a.group === "cooldown" ? "rest" : "bad");
@@ -327,28 +332,28 @@
   function renderSaved() {
     const counts = { all: accounts.length, ok: 0, rest: 0, bad: 0 };
     for (const a of accounts) counts[groupKey(a)] += 1;
-    $("#stats").replaceChildren(
-      el("div", { class: "stat ok" }, el("b", {}, String(counts.ok)), el("span", {}, tx("Sẵn sàng tạo"))),
-      el("div", { class: "stat warn" }, el("b", {}, String(counts.rest)), el("span", {}, tx("Đang nghỉ giữa các lượt"))),
-      el("div", { class: "stat bad" }, el("b", {}, String(counts.bad)), el("span", {}, tx("Cần đăng nhập lại"))),
-      el("div", { class: "stat" }, el("b", {}, String(counts.all)), el("span", {}, tx("Tổng số tài khoản"))));
-    $("#saved-filters").replaceChildren(...[["all", tx("Tất cả")], ["ok", tx("Sẵn sàng")], ["rest", tx("Đang nghỉ")], ["bad", tx("Cần đăng nhập lại")]].map(([k, t]) =>
+    if (!importTouched) showImport(accounts.length === 0);
+    if (!counts[savedFilter]) savedFilter = "all";
+    const chips = [["all", tx("Tất cả")], ["ok", tx("Sẵn sàng")], ["rest", tx("Đang nghỉ")], ["bad", tx("Cần đăng nhập lại")]].filter(([k]) => k === "all" || counts[k]);
+    $("#saved-filters").replaceChildren(...chips.map(([k, t]) =>
       el("button", { type: "button", class: "chip" + (savedFilter === k ? " on" : ""), onclick: () => { savedFilter = k; renderSaved(); } }, t, el("span", {}, ` ${counts[k]}`))));
+    $("#saved-search").hidden = accounts.length < 8;
 
     const q = $("#saved-search").value.trim().toLowerCase();
     const shown = accounts.filter((a) => (savedFilter === "all" || groupKey(a) === savedFilter) && (!q || `${a.alias} ${a.email}`.toLowerCase().includes(q)));
     put($("#saved-table"),
-      el("div", { class: "r h saved-cols" }, ...[tx("Tài khoản"), tx("Trạng thái"), tx("Đường mạng"), tx("Hôm nay"), tx("Ghi chú"), ""].map((t) => el("span", { class: "c" }, t))),
+      shown.length > 0 && el("div", { class: "r h saved-cols" }, ...[tx("Tài khoản"), tx("Trạng thái"), tx("Hôm nay"), ""].map((t) => el("span", { class: "c" }, t))),
       ...shown.map((a) => {
         const [cls, text] = groupOf(a);
-        const net = a.exit_ip_masked || (a.proxy_key && a.proxy_key !== "vpn:direct" ? tx("Qua proxy") : tx("Mạng của máy"));
+        const rest = Math.ceil((Number(a.cooldown_until) - Date.now()) / 60000);
+        const needsYou = groupKey(a) === "bad" && a.notes;
         return el("div", { class: "r saved-cols" },
-          el("span", { class: "c", title: a.email || a.alias }, a.alias, a.email && el("span", { class: "sub" }, a.email)),
-          el("span", { class: "c" }, el("span", { class: "st " + cls }, text)), el("span", { class: "c mono" }, net),
-          el("span", { class: "c n" }, String(a.today_count || 0)), el("span", { class: "c", title: a.notes || "" }, a.notes || ""),
+          el("span", { class: "c", title: a.email || a.alias }, a.email || a.alias, needsYou && el("span", { class: "sub", title: a.notes }, tx(a.notes))),
+          el("span", { class: "c" }, el("span", { class: "st " + cls }, cls === "warn" && rest > 0 ? Tx`Nghỉ ${rest} phút` : text)),
+          el("span", { class: "c n" }, Tx`${a.today_count || 0} lượt`),
           el("span", { class: "c acts" },
             el("button", { type: "button", class: "btn", onclick: () => openWindow(a) }, tx("Mở cửa sổ")),
-            el("button", { type: "button", class: "btn", onclick: () => removeAccount(a) }, tx("Xoá"))));
+            el("button", { type: "button", class: "btn plain", onclick: () => removeAccount(a) }, tx("Xoá"))));
       }),
       shown.length === 0 && el("div", { class: "empty" }, accounts.length ? tx("Không có tài khoản nào khớp bộ lọc.") : tx("Chưa có tài khoản nào. Đăng nhập một tài khoản bằng nút phía trên, hoặc dán danh sách vào ô nhập."))
     );
@@ -424,13 +429,17 @@
   }
 
   // ---------- Khởi động ----------
+  const browserName = (b) => {
+    const file = String(b.executablePath || "").toLowerCase();
+    return file.endsWith("msedge.exe") ? "Edge" : file.endsWith("chrome.exe") ? "Chrome" : file.endsWith("brave.exe") ? "Brave" : tx("trình duyệt");
+  };
   async function loadEngine() {
     try {
       const st = await api("/api/kameleo/status");
       $("#engine-line").textContent = st.activeEngine === "kameleo"
         ? tx("Đăng nhập bằng Kameleo đang mở trên máy này.")
         : st.nativeBrowser && st.nativeBrowser.found
-          ? Tx`Đăng nhập bằng ${{ chrome: "Chrome", edge: "Edge", brave: "Brave" }[st.nativeBrowser.kind] || tx("trình duyệt")} có sẵn trên máy này.`
+          ? Tx`Đăng nhập bằng ${browserName(st.nativeBrowser)} có sẵn trên máy này.`
           : tx("Chưa thấy Chrome hay Edge trên máy: hãy cài một trong hai rồi mở lại MeMuse.");
     } catch (e) {
       $("#engine-line").textContent = e.message;
@@ -454,6 +463,8 @@
   for (const id of ["#opt-conc", "#opt-headless", "#opt-manual"]) $(id).addEventListener("change", remember);
   $("#btn-start").addEventListener("click", startImport);
   $("#btn-one").addEventListener("click", loginOne);
+  $("#btn-many").addEventListener("click", () => { importTouched = true; showImport($("#import-card").hidden); if (!$("#import-card").hidden) $("#acc-text").focus(); });
+  $("#px-mode").addEventListener("change", (e) => { mode = e.target.value; remember(); renderModes(); schedulePreview(0); });
   $("#rep-copy").addEventListener("click", copyReport);
   $("#rep-retry").addEventListener("click", retryFailed);
   $("#saved-search").addEventListener("input", renderSaved);

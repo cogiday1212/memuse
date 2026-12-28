@@ -55,6 +55,8 @@
     }
     list.replaceChildren(...rows);
   }
+  // Địa chỉ mẫu trong trang theo đúng cổng đang chạy.
+  for (const el of document.querySelectorAll(".kv dd, .steps code")) el.textContent = el.textContent.replace("http://127.0.0.1:47899", location.origin).replace(">:47899", `>:${location.port || 80}`);
   document.getElementById("btn-recheck").addEventListener("click", run);
   run();
 })();

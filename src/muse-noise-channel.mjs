@@ -40,8 +40,9 @@ export const PRE_SEND_CONNECT_BUDGET_MS = 180_000;
 export const HTTP_ACK_TIMEOUT_MS = 15_000;
 export const HTTP_STABLE_READ_GAP_MS = 5_000;
 export const HTTP_MEDIA_GRACE_MS = 30_000;
-export const HTTP_ASYNC_VIDEO_PROMISE_GRACE_MS = 180_000;
-const ASYNC_MEDIA_PROMISE_RE = /\b(?:generating|rendering|creating|producing|working on)\b[\s\S]{0,280}\b(?:send it|when it(?:'|’)?s ready|once it(?:'|’)?s ready|shortly|now)\b|\bi(?:'|’)?ll send it here when it(?:'|’)?s ready\b/i;
+export const HTTP_ASYNC_VIDEO_PROMISE_GRACE_MS = 10 * 60_000;
+// Muse ends its reply with "generating it now" and delivers the video minutes later.
+export const ASYNC_MEDIA_PROMISE_RE = /^\s*(?:got it\b[^a-z]{0,6})?(?:i(?:'|’)?m\s+)?(?:generating|rendering|creating|animating)\b|\b(?:generating|rendering|creating|producing|working on)\b[\s\S]{0,280}\b(?:send it|when it(?:'|’)?s ready|once it(?:'|’)?s ready|shortly|now)\b|\bi(?:'|’)?ll send it here when it(?:'|’)?s ready\b/i;
 export const HTTP_IDLE_CLOSE_MS = 60_000;
 export const HTTP_PAGE_UNLOAD_MS = 75_000;
 export const HTTP_FAIL_WINDOW_MS = 10 * 60_000;
@@ -401,7 +402,8 @@ export function classifyGatewaySignal(status, code, message) {
   return null;
 }
 
-const REPLY_QUOTA_RE = /out of credits|usage limit|limit reached|token limit|(?:video|image|daily|hourly|weekly|\d+-day)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?[^.\n]{0,95}(?:reached|hit|exceeded|exhausted|depleted|capped|block(?:ed|ing))|block(?:ed|ing)\s+by\s+(?:the\s+|your\s+)?(?:same\s+)?(?:hourly|daily|weekly|\d+-day|video|image)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?|(?:at|over|past)\s+(?:the|your)\s+(?:hourly|daily|weekly|\d+-day)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?|(?:hit|reached|exhausted)\s+(?:the|your)\s+(?:hourly|daily|weekly|\d+-day|video|image)(?:[\s-]+(?:video|image|generation|usage))*[\s-]+limits?|limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)\s+has\s+been\s+reached|limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)\s+is\s+(?:still\s+)?(?:reached|exhausted|hit)|weekly limit (?:reached|hit|exhausted)|you(?:'|’)ve reached your|额度不足|积分不足|达到上限/i;
+const REPLY_QUOTA_RE = /out of credits|usage limit|limit reached|token limit|(?:video|image|daily|hourly|weekly|\d+-day)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?[^.\n]{0,95}(?:reached|hit|exceeded|exhausted|depleted|capped|block(?:ed|ing))|block(?:ed|ing)\s+by\s+(?:the\s+|your\s+)?(?:same\s+)?(?:hourly|daily|weekly|\d+-day|video|image)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?|(?:at|over|past)\s+(?:the|your)\s+(?:hourly|daily|weekly|\d+-day)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?|(?:hit|reached|exhausted)\s+(?:the|your)\s+(?:hourly|daily|weekly|\d+-day|video|image)(?:[\s-]+(?:video|image|generation|usage))*[\s-]+limits?|limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)\s+has\s+been\s+reached|limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)\s+is\s+(?:still\s+)?(?:reached|exhausted|hit)|\bat\s+the\s+video\s+limit\s+for\s+the\s+last\s+\d+\s+days|(?:hit|reached)\s+(?:its|the|your)\s+limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)|weekly limit (?:reached|hit|exhausted)|you(?:'|’)ve reached your|额度不足|积分不足|达到上限/i;
+const REPLY_REGION_RE = /(?:isn(?:'|’)?t|not)\s+(?:currently\s+)?available\b[^.\n]{0,60}\b(?:country|region)\b/i;
 const REPLY_REFUSAL_RE = /\bpolic(?:y|ies)\b|guideline|\bviolat|inappropriate|harmful|sexually|explicit content|against (?:(?:the|our|meta(?:'s)?)\s+(?:polic(?:y|ies)|guidelines?|rules?|terms|standards)|meta(?:'s)?\s+polic)|not (?:able|allowed|permitted) to (?:create|generate|make|depict)|can(?:'|’)?t (?:create|generate|make|depict) (?:that|this|images? of|videos? of|content)|违反|不当内容|政策/i;
 const REPLY_PROVIDER_ERR_RE = /\bupstream\b|\bINTERNAL\b|bad gateway|gateway time-?out|service (?:is |was )?(?:temporarily |currently )?(?:unavailable|down|overloaded)|\boverloaded\b|temporarily unavailable|internal (?:server )?error|\bserver error\b|technical (?:issue|error|problem|difficult)|unexpected (?:error|issue|problem|glitch)|something went wrong|didn(?:'|’)?t (?:generate|render|finish rendering)|(?:generation|render(?:ing)?) (?:failed|errored|timed out)/i;
 const REPLY_MEDIA_REPORT_RE = /\.(?:webp|png|jpe?g|mp4|webm)\b|imagine_media|deliverable|generated\s+.*image|verified\s+generated|artifact/i;
@@ -409,6 +411,7 @@ const REPLY_MEDIA_REPORT_RE = /\.(?:webp|png|jpe?g|mp4|webm)\b|imagine_media|del
 export function classifyMuseReply(text) {
   const t = String(text ?? "");
   if (REPLY_QUOTA_RE.test(t)) return "quota";
+  if (REPLY_REGION_RE.test(t)) return "region";
   if (REPLY_REFUSAL_RE.test(t)) return "refused";
   if (REPLY_PROVIDER_ERR_RE.test(t)) return "provider_error";
   if (REPLY_MEDIA_REPORT_RE.test(t)) return "media_pending";
@@ -1680,8 +1683,9 @@ export class MuseNoiseChannelManager {
       void this.dropChannel(row.alias);
       return Object.assign(new Error(`CHECKPOINT: ${msg}`), { code: "CHECKPOINT", noUiFallback: true, notStarted: true });
     }
-    if (signal === "quota") {
-      const cdMs = WEEKLY_QUOTA_RE.test(msg) ? COOLDOWN_WEEKLY_QUOTA_MS : COOLDOWN_QUOTA_MS;
+    if (signal === "quota" || signal === "region") {
+      // Same rest for both: no video for a day, chat still allowed.
+      const cdMs = signal === "region" || WEEKLY_QUOTA_RE.test(msg) ? COOLDOWN_WEEKLY_QUOTA_MS : COOLDOWN_QUOTA_MS;
       this.bridge.memuseDb.db
         .prepare("UPDATE kameleo_profiles SET cooldown_until = ?, notes = 'HET_TOKEN_3H', updated_at = ? WHERE id = ?")
         .run(Date.now() + cdMs, this.bridge.memuseDb.now(), row.id);
@@ -2185,7 +2189,7 @@ export class MuseNoiseChannelManager {
     }
   }
 
-  async runJob({ jobId, kind = "video", prompt, row, referenceFiles = [], conversationId = null, resumeOnly = false, existingSessionId = null, headless = true, precompressImageFn = null, onProgress = null }) {
+  async runJob({ jobId, kind = "video", prompt, row, referenceFiles = [], conversationId = null, resumeOnly = false, existingSessionId = null, headless = true, precompressImageFn = null, onProgress = null, isCancelled = null }) {
     const release = this._hold(row.alias);
     const sessionTag = row.session_tag || sanitizeSessionTag(row.alias);
     let activeCh = null;
@@ -2375,6 +2379,10 @@ export class MuseNoiseChannelManager {
 
       while (Date.now() < deadline) {
         await sleep(1_200);
+        // A cancelled job must free its slot at once instead of waiting for the full time limit.
+        if (isCancelled?.()) {
+          return { status: "cancelled", execPath: "http-noise", text: "", threadUrl: `https://muse.ai/thread/${sessionId}`, conversationId: sessionId, files: [], choices: [] };
+        }
         try {
           const pr = await ch.page.evaluate(() => globalThis.__memuseNoise.poll());
           if (!pr?.open) {
@@ -2450,7 +2458,7 @@ export class MuseNoiseChannelManager {
             const curTxt = turn.assistant?.text || "";
             const clsNow = classifyMuseReply(curTxt);
             const graceBudgetMs =
-              normKind === "video" && clsNow !== "quota" && clsNow !== "refused" && clsNow !== "provider_error" && ASYNC_MEDIA_PROMISE_RE.test(curTxt)
+              normKind === "video" && clsNow !== "quota" && clsNow !== "region" && clsNow !== "refused" && clsNow !== "provider_error" && ASYNC_MEDIA_PROMISE_RE.test(curTxt)
                 ? HTTP_ASYNC_VIDEO_PROMISE_GRACE_MS
                 : HTTP_MEDIA_GRACE_MS;
             if (Date.now() - mediaWaitSince >= graceBudgetMs) break;
@@ -2480,6 +2488,10 @@ export class MuseNoiseChannelManager {
         if (cls === "quota") {
           this.applySignalSideEffects(row, "quota", assistantText);
           return { status: "failed", errorCode: "HET_TOKEN_3H", execPath: "http-noise", text: assistantText, threadUrl, conversationId: sessionId, files: [], choices };
+        }
+        if (cls === "region") {
+          this.applySignalSideEffects(row, "region", assistantText);
+          return { status: "failed", errorCode: "REGION_UNSUPPORTED", execPath: "http-noise", text: assistantText, threadUrl, conversationId: sessionId, files: [], choices };
         }
         if (cls === "refused") {
           return { status: "failed", errorCode: "CONTENT_REFUSED", execPath: "http-noise", text: assistantText, threadUrl, conversationId: sessionId, files: [], choices };

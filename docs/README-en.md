@@ -44,7 +44,7 @@ certutil -hashfile MeMuse-<version>-Setup-win-x64.exe SHA256
 - A **black window** shows the address and the data folder. That window is MeMuse: keep it open while you work. Closing it stops MeMuse and the browsers it opened.
 - Your browser opens `http://127.0.0.1:47899`. The first time you land on the **Accounts** page; once an account is signed in, MeMuse opens **Studio**.
 - **Language:** use the selector under the Light / Dark switch at the bottom of the left sidebar. The choice is remembered by your browser.
-- **Start with Windows (optional):** turn it on in **Settings › Overview**. MeMuse then runs in the background without a window and restarts itself after a crash. Stop it with `MeMuse.exe --stop`.
+- **Start with Windows (optional):** turn it on in **Settings**. MeMuse then runs in the background without a window and restarts itself after a crash. Stop it with `MeMuse.exe --stop`.
 - Only this PC can reach MeMuse. To share it with other PCs, see section 6.
 
 ## 3. Sign in to Muse
@@ -53,9 +53,11 @@ Everything about accounts is on the **Accounts** page (left sidebar of Studio, o
 
 ### One account
 
-Click **Sign in to one account in a browser**. A Chrome / Edge window opens; sign in to Muse as usual. When MeMuse sees you are in, it saves the session and closes the window (it waits up to 5 minutes).
+Click **Sign in to 1 account**. A Chrome / Edge window opens; sign in to Muse as usual. When MeMuse sees you are in, it saves the session and closes the window (it waits up to 5 minutes).
 
 ### Many accounts at once
+
+Click **Import many accounts** to open the import box.
 
 **Step 1. Paste the list**, one account per line, or click **Choose .txt file** (dragging a file into the box also works). MeMuse recognises each line by itself:
 
@@ -113,8 +115,10 @@ When a job is done you can **Download** it, **Extend** a video up to 60 seconds,
 | Page | Use it to |
 | --- | --- |
 | **Queue** | See every job by status. |
-| **Batch** | Paste many prompts, one per line, up to 20 per batch. |
+| **Settings** | Start with Windows, jobs at the same time, browser and proxies. The guide, detailed account management, AI tool setup and experimental tools are at the bottom. |
 | **Library** | Browse everything you created; filter by type, batch and favourites. |
+
+**Many prompts** (a button in the prompt box) runs a pasted list, one per line, up to 20 per batch.
 
 Good to know:
 
@@ -137,7 +141,7 @@ By default MeMuse only listens on this PC. To let other PCs at home or in the of
 
 1. Start MeMuse with `MeMuse.exe --lan` (the portable build includes `1-CLICK-START-LAN.bat`).
 2. Run `1-CLICK-OPEN-FIREWALL-47899.bat` once: it asks for Admin rights and opens TCP port 47899 for Private networks only.
-3. On the **API & Agent** page, create one key per PC or per person.
+3. On the **Settings › Connect AI tools** page, create one key per PC or per person.
 4. On the other PC, open `http://<this PC's IP>:47899/studio.html` and enter the key when asked.
 
 On the LAN every request needs a key. Owner tasks (signing in accounts, updating, approving with the PIN, changing settings) only work on the PC that runs MeMuse.
@@ -167,7 +171,7 @@ No key is needed on the same PC. The agent guide is in [`skill/memuse`](../skill
 
 - The `data` folder holds **passwords and cookies in plain form**. Anyone who can read it can use your accounts: do not send it to anyone. The failed-account `.txt` report also contains the lines you pasted.
 - MeMuse connects to Muse, to `api.github.com` (to look for a new version), to the proxies you entered, and to an account's mailbox when a sign-in code is needed. No MeMuse server receives your data.
-- **If Muse4AI is installed on the same PC:** by default MeMuse sends nothing to it and does not look for its key. To let Muse4AI run jobs when MeMuse has no ready account, turn on **Use Muse4AI when MeMuse has no ready account** in **Settings › Overview**; those jobs use Muse4AI's accounts. Either way MeMuse reads (never writes) Muse4AI's local database to display its accounts.
+- **If Muse4AI is installed on the same PC:** by default MeMuse sends nothing to it and does not look for its key. To let Muse4AI run jobs when MeMuse has no ready account, turn on **Use Muse4AI when MeMuse has no ready account** in **Settings**; those jobs use Muse4AI's accounts. Either way MeMuse reads (never writes) Muse4AI's local database to display its accounts.
 - **Uninstall the Setup build:** Settings › Apps › Installed apps › **MeMuse** › Uninstall. Your data is kept unless you type `XOA` when asked. **Portable:** delete the folder.
 
 ## 9. Troubleshooting

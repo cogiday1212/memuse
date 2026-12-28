@@ -651,13 +651,13 @@
     renderDrawer();
     renderViewer();
     for (const x of ["studio", "queue", "batch", "library"]) $(`#v-${x}`).hidden = x !== view;
-    $$("#nav a").forEach((a) => (a.dataset.v === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+    $$("#nav a").forEach((a) => (a.dataset.v === (view === "batch" ? "studio" : view) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
     if (scope === "all" && ["queue", "library"].includes(view)) loadServer(false);
     render();
     if (view === "studio") $("#feed").scrollTop = 1e9;
   }
-  $("#nav").append(...[["studio", "Studio"], ["queue", tx("Hàng chờ")], ["batch", tx("Hàng loạt")], ["library", tx("Thư viện")]].map(([v, t]) => el("a", { href: `#${v}`, "data-v": v }, icon(v), t, v === "queue" && el("span", { class: "n", hidden: true }))),
-    ...[["/import.html", "users", tx("Tài khoản")], ["/", "gear", tx("Cài đặt")], ["/guide.html", "book", tx("Hướng dẫn")]].map(([h, i, t]) => el("a", { href: h }, icon(i), t)));
+  $("#nav").append(...[["studio", "Studio"], ["queue", tx("Hàng chờ")], ["library", tx("Thư viện")]].map(([v, t]) => el("a", { href: `#${v}`, "data-v": v }, icon(v), t, v === "queue" && el("span", { class: "n", hidden: true }))),
+    ...[["/import.html", "users", tx("Tài khoản")], ["/", "gear", tx("Cài đặt")]].map(([h, i, t]) => el("a", { href: h }, icon(i), t)));
   $("#kinds").append(...["image", "video", "chat"].map((k) => el("button", { type: "button", "data-v": k, onclick: () => setKind(k) }, icon(k), KIND[k])));
   $("#btn-ref").append(icon("addimg"));
   $("#send").append(icon("up"));

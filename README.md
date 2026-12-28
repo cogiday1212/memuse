@@ -19,7 +19,7 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 **Tiếng Việt** · [English](docs/README-en.md) · [简体中文](docs/README-zh.md) · [日本語](docs/README-ja.md)
 
 ![license MIT](https://img.shields.io/badge/license-MIT-2D664D?style=flat-square)
-![version 1.10.1](https://img.shields.io/badge/version-1.10.1-B4762B?style=flat-square)
+![version 1.11.0](https://img.shields.io/badge/version-1.11.0-B4762B?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 ![0 npm dependencies](https://img.shields.io/badge/npm%20dependencies-0-5F5A52?style=flat-square)
 
@@ -49,22 +49,22 @@ Vào trang [Releases](https://github.com/cogiday1212/memuse/releases/latest). C�
 
 | Bản | File | Hợp với |
 | --- | --- | --- |
-| **Cài đặt** | `MeMuse-1.10.1-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
-| **Portable** | `MeMuse-1.10.1-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
+| **Cài đặt** | `MeMuse-1.11.0-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
+| **Portable** | `MeMuse-1.11.0-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
 
 Máy cần **Windows 10 / 11 (64-bit)** và **Google Chrome, Microsoft Edge hoặc Brave** (Edge có sẵn trên Windows). Không cần cài Node.js hay bất cứ thứ gì khác.
 
 Muốn chắc file tải về còn nguyên vẹn, so mã SHA-256 với file `.sha256.txt` cùng tên trên trang Releases:
 
 ```bat
-certutil -hashfile MeMuse-1.10.1-Setup-win-x64.exe SHA256
+certutil -hashfile MeMuse-1.11.0-Setup-win-x64.exe SHA256
 ```
 
 ## 2. Cài đặt và mở lần đầu
 
 **Bản cài đặt**
 
-1. Bấm đúp `MeMuse-1.10.1-Setup-win-x64.exe`.
+1. Bấm đúp `MeMuse-1.11.0-Setup-win-x64.exe`.
 2. File chưa ký số nên Windows hiện cảnh báo SmartScreen. Bấm **More info**, rồi **Run anyway**.
 3. Một cửa sổ đen hiện ra, ghi rõ sẽ cài vào đâu. Nhấn **Enter** để cài (đóng cửa sổ nếu muốn huỷ).
 4. Cài xong, MeMuse tự mở. Lần sau mở bằng shortcut **MeMuse** trên Desktop.
@@ -81,7 +81,7 @@ certutil -hashfile MeMuse-1.10.1-Setup-win-x64.exe SHA256
 - **Đổi ngôn ngữ:** ô chọn nằm cuối thanh bên trái, ngay dưới nút Sáng / Tối. Có tiếng Việt, English, 简体中文, 日本語; trình duyệt nhớ lựa chọn của bạn. Câu nào chưa có bản dịch (ví dụ vài ghi chú do máy chủ viết) thì hiện tiếng Việt.
 - Chỉ máy này truy cập được. Muốn máy khác dùng chung, xem [mục 7](#7-dùng-chung-trong-mạng-lan).
 
-**Tự mở cùng Windows (tuỳ chọn).** Vào **Cài đặt** › **Tổng quan**, bật **Tự mở cùng Windows**. Từ lần đăng nhập Windows sau, MeMuse chạy ngầm, không có cửa sổ đen, và tự mở lại nếu gặp sự cố (nhật ký ở `logs\background.log` trong thư mục dữ liệu). Muốn tắt bản chạy ngầm: `MeMuse.exe --stop`. Nếu bạn mở MeMuse bằng cổng khác hoặc `--lan` rồi mới bật, các tuỳ chọn đó được giữ. Mặc định tính năng này tắt.
+**Tự mở cùng Windows (tuỳ chọn).** Vào **Cài đặt**, bật **Tự mở cùng Windows**. Từ lần đăng nhập Windows sau, MeMuse chạy ngầm, không có cửa sổ đen, và tự mở lại nếu gặp sự cố (nhật ký ở `logs\background.log` trong thư mục dữ liệu). Muốn tắt bản chạy ngầm: `MeMuse.exe --stop`. Nếu bạn mở MeMuse bằng cổng khác hoặc `--lan` rồi mới bật, các tuỳ chọn đó được giữ. Mặc định tính năng này tắt.
 
 ## 3. Đăng nhập tài khoản Muse
 
@@ -91,11 +91,13 @@ Mọi việc về tài khoản nằm ở trang **Tài khoản** (thanh bên trá
 
 ### 3.1. Một tài khoản
 
-Bấm **Đăng nhập 1 tài khoản bằng trình duyệt**. Một cửa sổ Chrome / Edge hiện ra; bạn đăng nhập Muse như bình thường. Thấy bạn đã vào, MeMuse lưu phiên rồi tự đóng cửa sổ (chờ tối đa 5 phút). Lỡ đóng cửa sổ giữa chừng thì bấm lại.
+Bấm **Đăng nhập 1 tài khoản**. Một cửa sổ Chrome / Edge hiện ra; bạn đăng nhập Muse như bình thường. Thấy bạn đã vào, MeMuse lưu phiên rồi tự đóng cửa sổ (chờ tối đa 5 phút). Lỡ đóng cửa sổ giữa chừng thì bấm lại.
 
 ### 3.2. Nhiều tài khoản một lúc
 
 <img src="docs/assets/accounts-import.png" alt="Trang Tài khoản: dán danh sách, chọn proxy, xem trước rồi bắt đầu nhập" width="100%" />
+
+Bấm **Nhập nhiều tài khoản** để mở khung nhập.
 
 **Bước 1. Dán danh sách**, mỗi dòng một tài khoản, hoặc bấm **Chọn file .txt** (kéo thả file vào ô cũng được). MeMuse tự nhận dạng từng dòng:
 
@@ -156,7 +158,7 @@ Chạy xong, phần **Báo cáo tài khoản lỗi** gom những tài khoản ch
 
 Bảng cuối trang liệt kê mọi tài khoản: **Sẵn sàng**, **Đang tạo**, **Đang nghỉ** (giữa hai lượt), **Cần đăng nhập lại**. Mỗi dòng có nút **Mở cửa sổ** (mở trình duyệt của tài khoản đó) và **Xoá** (chỉ xoá phiên đã lưu trong MeMuse, tài khoản Muse của bạn không sao).
 
-MeMuse tự giữ nhịp để bảo vệ tài khoản. Mặc định: cả máy tạo cùng lúc tối đa 5 lượt, mỗi tài khoản một lượt một lúc, nghỉ 45 tới 75 giây giữa hai lượt, và nghỉ 25 phút sau 6 video hoặc ảnh trong một giờ. Chỉnh ở **Quản lý nâng cao**.
+MeMuse tự giữ nhịp để bảo vệ tài khoản. Mặc định: cả máy tạo cùng lúc tối đa 5 lượt, mỗi tài khoản một lượt một lúc, nghỉ 45 tới 75 giây giữa hai lượt, và nghỉ 25 phút sau 6 video hoặc ảnh trong một giờ. Số lượt cùng lúc chỉnh ngay ở **Cài đặt**; các giới hạn khác ở **Cài đặt › Quản lý tài khoản chi tiết**.
 
 ## 4. Tạo video, ảnh và hỏi đáp
 
@@ -175,14 +177,16 @@ Mỗi lượt hiện thành một thẻ: **Đang gửi → Đang chờ → Đang
 - **Hỏi tiếp** trong cùng cuộc trò chuyện (với Hỏi đáp).
 - **♡ Yêu thích**, hoặc **Chuyển vào thùng rác** (file sang thư mục `output\trash`).
 
+**Nhiều mô tả** (nút trong khung nhập): dán nhiều mô tả, mỗi dòng một lượt, tối đa 20 dòng một lô, có nút **Dừng cả lô**.
+
 Các trang còn lại ở thanh bên:
 
 | Trang | Dùng để |
 | --- | --- |
 | **Hàng chờ** | Xem mọi lượt theo trạng thái: đang chạy, đang chờ, cần xem, lỗi, xong, đã huỷ. |
-| **Hàng loạt** | Dán nhiều mô tả, mỗi dòng một lượt, tối đa 20 dòng một lô. Có nút **Dừng cả lô**. |
 | **Thư viện** | Mọi video và ảnh đã tạo, lọc theo loại, theo lô, theo yêu thích, tìm theo mô tả. |
-| **Cài đặt** | Trang nâng cao: proxy đã lưu, gen song song, nhạc 5 track, kế hoạch avatar, kho tài liệu, giao việc cho agent có duyệt bằng PIN. |
+| **Tài khoản** | Đăng nhập, nhập nhiều tài khoản, xem tài khoản nào sẵn sàng. |
+| **Cài đặt** | Tự mở cùng Windows, số lượt cùng lúc, trình duyệt, proxy. Cuối trang có Hướng dẫn, Quản lý tài khoản chi tiết, Kết nối công cụ AI, và Công cụ thử nghiệm (nhạc 5 track, dựng cảnh, kho tài liệu, giao việc cho agent có duyệt bằng PIN). |
 
 Vài điều nên biết trước:
 
@@ -226,7 +230,7 @@ claude mcp add --transport http memuse http://127.0.0.1:47899/mcp
 { "mcpServers": { "memuse": { "url": "http://127.0.0.1:47899/mcp" } } }
 ```
 
-Trang **API & Agent** (`/api-agent`) có sẵn đoạn cấu hình để chép cho Claude Code, Cursor, Codex, Cline, n8n và SDK; ở đó bạn cũng tạo và thu hồi key `mmk_…`. Ba mức quyền: chỉ xem, tạo và huỷ, toàn quyền.
+Trang **Cài đặt › Kết nối công cụ AI** (`/api-agent`) có sẵn đoạn cấu hình để chép cho Claude Code, Cursor, Codex, Cline, n8n và SDK; ở đó bạn cũng tạo và thu hồi key `mmk_…`. Ba mức quyền: chỉ xem, tạo và huỷ, toàn quyền.
 
 Tạo media bằng API gốc:
 
@@ -251,7 +255,7 @@ Mặc định MeMuse chỉ nghe trên máy này. Để máy khác trong nhà ho�
 
 1. Mở MeMuse bằng `MeMuse.exe --lan` (bản portable có sẵn `1-CLICK-START-LAN.bat`).
 2. Chạy `1-CLICK-OPEN-FIREWALL-47899.bat` một lần: nó xin quyền Admin và chỉ mở cổng TCP 47899 cho mạng Private.
-3. Ở trang **API & Agent**, tạo một key cho mỗi máy hoặc mỗi người.
+3. Ở trang **Kết nối công cụ AI**, tạo một key cho mỗi máy hoặc mỗi người.
 4. Máy khác mở `http://<IP máy này>:47899/studio.html`, nhập key khi được hỏi.
 
 Trên LAN, mọi yêu cầu đều cần key. Việc của chủ máy (đăng nhập tài khoản, cập nhật, duyệt PIN, đổi cài đặt) chỉ làm được trên chính máy chạy MeMuse.
@@ -293,7 +297,7 @@ Tuỳ chọn khi mở bằng dòng lệnh hoặc sửa shortcut:
 - MeMuse chỉ nghe trên máy bạn trừ khi mở bằng `--lan`. Trang web lạ bị chặn gọi vào MeMuse.
 - Key `mmk_…` chỉ hiện một lần; đĩa chỉ lưu mã băm SHA-256. Việc rủi ro cao do agent gửi tới phải được bạn duyệt bằng PIN ngay trên máy; sai PIN 5 lần thì khoá 5 phút.
 - **MeMuse kết nối tới đâu:** Muse (để đăng nhập và tạo), `api.github.com` (xem có bản mới không, nhiều nhất 30 phút một lần khi bạn mở trang), proxy bạn đã nhập, hộp thư của tài khoản khi cần đọc mã đăng nhập, và Google Fonts cho phông chữ ở trang Cài đặt. Không có máy chủ nào của MeMuse nhận dữ liệu của bạn.
-- **Nếu máy có cài Muse4AI:** mặc định MeMuse không gửi gì sang Muse4AI và không tìm key của nó. Muốn Muse4AI chạy thay khi MeMuse chưa có tài khoản sẵn sàng, bật **Dùng Muse4AI khi MeMuse chưa có tài khoản sẵn sàng** ở **Cài đặt › Tổng quan**. Khi bật, MeMuse tìm key `msk_…` của Muse4AI trong `~/.claude.json`, `~/.codex/config.toml` và `%APPDATA%\Muse4AI\oauth-token.json`, và lượt tạo tốn lượt của tài khoản trong Muse4AI. Dù bật hay tắt, MeMuse vẫn đọc (không ghi) cơ sở dữ liệu của Muse4AI ở `%APPDATA%\MuseStudio` để hiển thị tài khoản.
+- **Nếu máy có cài Muse4AI:** mặc định MeMuse không gửi gì sang Muse4AI và không tìm key của nó. Muốn Muse4AI chạy thay khi MeMuse chưa có tài khoản sẵn sàng, bật **Dùng Muse4AI khi MeMuse hết tài khoản** ở **Cài đặt**. Khi bật, MeMuse tìm key `msk_…` của Muse4AI trong `~/.claude.json`, `~/.codex/config.toml` và `%APPDATA%\Muse4AI\oauth-token.json`, và lượt tạo tốn lượt của tài khoản trong Muse4AI. Dù bật hay tắt, MeMuse vẫn đọc (không ghi) cơ sở dữ liệu của Muse4AI ở `%APPDATA%\MuseStudio` để hiển thị tài khoản.
 - File chưa ký số. Chỉ tải từ trang Releases của repo này và so mã SHA-256. Báo lỗ hổng: xem [SECURITY.md](SECURITY.md).
 
 ## 10. Lỗi thường gặp
@@ -308,7 +312,7 @@ Tuỳ chọn khi mở bằng dòng lệnh hoặc sửa shortcut:
 | Tài khoản báo **Cần xác minh tay** | Muse đòi xác minh. Bấm **Mở cửa sổ** ở tài khoản đó và tự làm. |
 | Lượt tạo báo **Cần xem** | Bấm **Xem trên Muse** để biết Muse đã tạo chưa, rồi mới tạo lại. |
 | `429 SAFETY_QUEUE_FULL` hoặc tài khoản **Đang nghỉ** | MeMuse đang giữ nhịp cho tài khoản. Chờ, hoặc thêm tài khoản. |
-| `401 invalid_api_key` trên máy khác trong LAN | Key thiếu, sai hoặc đã thu hồi. Tạo key mới ở trang API & Agent. |
+| `401 invalid_api_key` trên máy khác trong LAN | Key thiếu, sai hoặc đã thu hồi. Tạo key mới ở trang Kết nối công cụ AI. |
 | Bấm Cập nhật mà báo không khớp mã băm | File tải về bị hỏng và đã bị bỏ. Thử lại, hoặc tải tay từ trang Releases. |
 | Giao diện trông cũ sau khi cập nhật | Nhấn **Ctrl+F5** để trình duyệt nạp lại. |
 

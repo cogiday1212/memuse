@@ -2451,6 +2451,7 @@ export class KameleoBridge {
     execMode = "auto",
     precompressImageFn = null,
     onProgress = null,
+    isCancelled = null,
   }) {
     return this._withProfileLock(accountAlias, async () => {
       const row = this.memuseDb.db
@@ -2477,6 +2478,7 @@ export class KameleoBridge {
             headless,
             precompressImageFn,
             onProgress,
+            isCancelled,
           });
         } catch (noiseErr) {
           if (resumeOnly || noiseErr?.noUiFallback || execMode === "http") throw noiseErr;
@@ -2603,6 +2605,7 @@ export class KameleoBridge {
         let needsReview = false;
 
         while (Date.now() < deadline) {
+          if (isCancelled?.()) return { status: "cancelled", text: "", files: [], choices: [] };
           const snap = await page.evaluate(
             ({ k, beforeIdx }) => {
               const items = Array.from(document.querySelectorAll('[data-message-item][data-message-role="assistant"]'));

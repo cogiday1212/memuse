@@ -871,16 +871,27 @@ export class KameleoBridge {
     throw new Error("Không tìm thấy Kameleo lẫn Chrome / Edge / Brave trên máy. Hãy cài Google Chrome hoặc Microsoft Edge.");
   }
 
-  listProfiles() {
-    const rows = this.memuseDb.db
+  _readProfileRows() {
+    return this.memuseDb.db
       .prepare(
-        `SELECT kp.*, p.port AS proxy_port, p.host AS proxy_host, p.username AS proxy_user, p.health AS proxy_health, p.latency_ms, COALESCE(kp.exit_ip_masked, p.exit_ip_masked) AS resolved_exit_ip_masked
+        // Never kp.*: cookies and session bundles are megabytes, and this runs on every status request.
+        `SELECT kp.id, kp.alias, kp.kameleo_profile_id, kp.proxy_key, kp.session_tag, kp.country, kp.kernel_id, kp.state, kp.muse_ready,
+                kp.email, kp.today_count, kp.fail_count, kp.source, kp.last_used_at, kp.cooldown_until, kp.notes, kp.created_at, kp.updated_at,
+                octet_length(kp.password) > 0 AS password, octet_length(kp.cookies_json) > 0 AS cookies_json, octet_length(kp.team_bundle) > 0 AS team_bundle,
+                p.port AS proxy_port, p.host AS proxy_host, p.username AS proxy_user, p.health AS proxy_health, p.latency_ms, COALESCE(kp.exit_ip_masked, p.exit_ip_masked) AS resolved_exit_ip_masked
          FROM kameleo_profiles kp
          LEFT JOIN country_proxies p ON p.key = kp.proxy_key
          ORDER BY kp.updated_at DESC`
       )
       .all();
-    return rows.map((r) => {
+  }
+
+  listProfiles() {
+    // Read the table again only after something was written, by this process or another.
+    const db = this.memuseDb.db;
+    const stamp = `${db.prepare("SELECT total_changes() AS n").get().n}/${db.prepare("PRAGMA data_version").get().data_version}`;
+    if (this._profileRows?.stamp !== stamp) this._profileRows = { stamp, rows: this._readProfileRows() };
+    return this._profileRows.rows.map((r) => {
       const sessionTag = r.session_tag || sanitizeSessionTag(r.alias);
       const sessionUser = r.proxy_host
         ? buildMemuseSessionUsername(r.proxy_user || "memuse", {

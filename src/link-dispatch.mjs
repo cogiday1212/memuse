@@ -514,7 +514,7 @@ export class LinkDispatcher {
   }
 
   // --- Clean Defensive Windows Native Diagnostics (`memuse-winops.ps1`) ---
-  runWinOps(action = "status", targetPath = "") {
+  async runWinOps(action = "status", targetPath = "") {
     const scriptPath = path.join(this.projectRoot, "scripts", "memuse-winops.ps1");
     if (!fs.existsSync(scriptPath)) {
       return {
@@ -528,11 +528,12 @@ export class LinkDispatcher {
     }
     const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scriptPath, "-Action", action];
     if (targetPath) args.push("-TargetPath", targetPath);
-    const r = childProcess.spawnSync("powershell.exe", args, {
-      windowsHide: true,
-      timeout: 15000,
-      encoding: "utf8",
-    });
+    // Not spawnSync: PowerShell takes seconds, and the whole server would stop answering meanwhile.
+    const r = await new Promise((resolve) =>
+      childProcess.execFile("powershell.exe", args, { windowsHide: true, timeout: 15000, encoding: "utf8" }, (err, stdout, stderr) =>
+        resolve({ status: err ? 1 : 0, stdout, stderr })
+      )
+    );
     try {
       return JSON.parse((r.stdout || "{}").trim());
     } catch {

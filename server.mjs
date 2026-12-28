@@ -618,6 +618,7 @@ export function createMeMuseApp({
         "/v1/jobs": { get: { summary: "List jobs (cursor pagination)" }, post: { summary: "Create job" } },
         "/v1/jobs/{id}": { get: { summary: "Get or long-poll job" } },
         "/v1/jobs/{id}/cancel": { post: { summary: "Cancel job" } },
+        "/v1/jobs/{id}/recheck": { post: { summary: "Read the Muse conversation of a failed job again and collect a late video or image. Sends nothing to Muse" } },
         "/v1/videos": { post: { summary: "Queue video generation" } },
         "/v1/videos/{id}": { get: { summary: "Get video job (muse2api alias)" } },
         "/v1/images/generations": { post: { summary: "Generate image" } },
@@ -1028,6 +1029,11 @@ export function createMeMuseApp({
       const jobCancelMatch = pathname.match(/^\/v1\/jobs\/([^/]+)\/cancel$/);
       if (req.method === "POST" && jobCancelMatch) {
         return sendJson(res, 200, gateway.cancelMuseJob(decodeURIComponent(jobCancelMatch[1])));
+      }
+
+      const jobRecheckMatch = pathname.match(/^\/v1\/jobs\/([^/]+)\/recheck$/);
+      if (req.method === "POST" && jobRecheckMatch) {
+        return sendJson(res, 202, gateway.recheckMuseJob(decodeURIComponent(jobRecheckMatch[1])));
       }
 
       const assetMatch = pathname.match(/^\/v1\/assets\/([^/]+)\/content$/);
@@ -2172,11 +2178,11 @@ export function createMeMuseApp({
       }
 
       if (req.method === "GET" && pathname === "/api/winops/status") {
-        return sendJson(res, 200, link.runWinOps("status"));
+        return sendJson(res, 200, await link.runWinOps("status"));
       }
 
       if (req.method === "POST" && pathname === "/api/winops/trim-ram") {
-        return sendJson(res, 200, link.runWinOps("trim-ram"));
+        return sendJson(res, 200, await link.runWinOps("trim-ram"));
       }
 
       if (req.method === "GET" && pathname === "/api/safety-limits") {
@@ -2185,6 +2191,12 @@ export function createMeMuseApp({
 
       if (req.method === "POST" && pathname === "/api/safety-limits") {
         const body = await readBody(req);
+        if (typeof body.drain === "boolean") {
+          // Before a restart: let running jobs finish and keep new ones queued. Not saved, so a restart ends it.
+          gateway.draining = body.drain;
+          gateway._pumpWaitQueue();
+          return sendJson(res, 200, gateway.getSafetyGovernorStatus());
+        }
         return sendJson(res, 200, gateway.updateSafetyLimits(body));
       }
 

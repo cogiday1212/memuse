@@ -10,11 +10,15 @@ Danh sách máy đọc được: `GET /v1/openapi.json`. Danh sách tool MCP: g�
 | `GET /v1/jobs?status=&limit=&cursor=` | Trả `jobs` và `next_cursor` |
 | `GET /v1/jobs/{id}?wait=50` | Chờ tối đa 60 giây mỗi lần |
 | `POST /v1/jobs/{id}/cancel` | Hủy job |
+| `POST /v1/jobs/{id}/recheck` | Đọc lại hội thoại Muse của job hỏng để lấy file ra muộn. Không gửi gì cho Muse, không tốn lượt |
+| `POST /api/safety-limits` `{"drain":true}` | Trước khi khởi động lại: lượt đang chạy làm nốt, lượt mới nằm chờ. `active_running` về 0 thì khởi động lại; lượt chờ tự chạy tiếp |
 | `POST /v1/references` | JSON base64, hoặc gửi thẳng byte kèm header `X-File-Name` |
 | `GET /v1/assets/{id}/content` | Hỗ trợ `Range` |
 | `DELETE /v1/assets/{id}` | Chuyển vào `output/trash` |
 | `POST /v1/assets/{id}/extend`, `POST /v1/conversations/{id}/extend` | Nối dài video |
 | `GET /v1/extend-chains/{id}?wait=`, `POST .../cancel` | Theo dõi, hủy chuỗi nối |
+
+`account` nhận tên hiển thị, email hoặc id `kp_...`. Mặc định tài khoản đang bận thì job chuyển sang tài khoản khác; thêm `"account_strict": true` để chờ đúng tài khoản đó.
 
 Job trả về: `id`, `status`, `account`, `thread_url`, `result.text`, `outputs[]` (`asset_id`, `mime`, `bytes`, `sha256`, `width`, `height`, `duration_ms`, `download_url`, `local_path`), `error.code`, `error.message`.
 

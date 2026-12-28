@@ -1249,4 +1249,62 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       Date.now = realNow; nm.ensureConnected = prevConnect; globalThis.__memuseNoise = prevNoise;
     }
   });
+
+  await t.test("37. Reasons, late files, account ids, strict accounts and draining", async () => {
+    const { failureReason } = await import("../src/muse-noise-channel.mjs");
+    const reasons = {
+      "I couldn't render this one — video generation has hit its limit for the last 7 days, so no playable clip was produced": "QUOTA_WEEKLY",
+      "I couldn't finish that clip — video generation is busy right now, so no playable 10-second video was rendered.": "PROVIDER_BUSY",
+      "I couldn't generate that clip — the video tool declined it on its integrity check, so there's no draft to share.": "SAFETY_BLOCKED",
+      "That one was blocked by the video tool's safety check, so no playable clip was produced": "SAFETY_BLOCKED",
+      "That one didn't come through — the video service failed to confirm on both attempts, so there's no playable clip yet.": "PROVIDER_FAILED",
+      "I couldn't finish this one — the generation was submitted twice, but no playable video came back either time": "PROVIDER_FAILED",
+      "Got it — generating your 10-second vertical clip from that first frame now, with the locked-off framing.": "ACK_NO_FILE",
+      "page.goto: net::ERR_PROXY_CONNECTION_FAILED at https://muse.ai/robots.txt": "PROXY_FAILED",
+    };
+    for (const [text, want] of Object.entries(reasons)) assert.equal(failureReason("PROVIDER_ERROR", text), want, text);
+
+    const base = `http://127.0.0.1:${app.server.address().port}`;
+    const call = async (method, url, body) => {
+      const r = await fetch(base + url, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) });
+      return { status: r.status, body: await r.json() };
+    };
+    const db = app.db.db, g = app.gateway, prevExec = app.kameleo.executeNativeMuseJob;
+    const addAcc = (id) => db.prepare("INSERT INTO kameleo_profiles (id, alias, kameleo_profile_id, proxy_key, muse_ready, state, cookies_json, created_at, updated_at) VALUES (?, ?, ?, '', 1, 'ready', '[1]', ?, ?)").run(id, "alias-" + id, id, app.db.now(), app.db.now());
+    addAcc("kp_t37a"); addAcc("kp_t37b");
+    const seen = [];
+    app.kameleo.executeNativeMuseJob = async (o) => { seen.push(o); return { status: "succeeded", text: "ok", files: [], choices: [] }; };
+    try {
+      const p = app.kameleo.listProfiles().find((x) => x.id === "kp_t37a");
+      assert.deepEqual([p.hasCookies, p.hasPassword, p.hasTeamBundle], [true, false, false]);
+
+      assert.equal((await call("POST", "/api/safety-limits", { drain: true })).body.draining, true);
+      const sent = await call("POST", "/v1/jobs", { kind: "chat", prompt: "hi", account: "kp_t37a", account_strict: true });
+      const id = sent.body.jobs[0].id;
+      assert.equal(sent.body.jobs[0].account, "alias-kp_t37a");
+      await new Promise((r) => setTimeout(r, 50));
+      assert.equal(seen.length, 0, "nothing starts while draining");
+      await call("POST", "/api/safety-limits", { drain: false });
+      assert.equal((await call("GET", `/v1/jobs/${id}?wait=5`)).body.status, "succeeded");
+      assert.equal(seen[0].accountAlias, "alias-kp_t37a");
+      assert.equal((await call("POST", "/v1/jobs", { kind: "chat", prompt: "hi", account: "kp_nope" })).body.code, "ACCOUNT_NOT_FOUND");
+
+      assert.equal((await call("POST", `/v1/jobs/${id}/recheck`)).status, 409);
+      db.prepare("UPDATE muse_jobs SET status = 'failed', conversation_id = 'conv-37', error_json = ? WHERE id = ?").run(JSON.stringify({ code: "PROVIDER_ERROR", message: "Generating your clip now." }), id);
+      assert.equal((await call("GET", `/v1/jobs/${id}`)).body.error.reason, "ACK_NO_FILE");
+      assert.equal((await call("POST", `/v1/jobs/${id}/recheck`)).status, 202);
+      assert.equal((await call("GET", `/v1/jobs/${id}?wait=5`)).body.status, "succeeded");
+      assert.equal(seen.at(-1).resumeOnly, true, "a recheck only reads");
+
+      g.telemetry["alias-kp_t37a"] = { successes: 0, failures: 2, streak: 2 };
+      const others = app.kameleo.listReadyProfiles().length;
+      assert.ok(others >= 2);
+      assert.notEqual(g._pickLocalReadyAccount("auto", { peekOnly: true, kind: "video" }).alias, "alias-kp_t37a");
+    } finally {
+      g.draining = false;
+      app.kameleo.executeNativeMuseJob = prevExec;
+      delete g.telemetry["alias-kp_t37a"];
+      db.prepare("DELETE FROM kameleo_profiles WHERE id LIKE 'kp_t37%'").run();
+    }
+  });
 });

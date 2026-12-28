@@ -405,7 +405,7 @@ export function classifyGatewaySignal(status, code, message) {
 const REPLY_QUOTA_RE = /out of credits|usage limit|limit reached|token limit|(?:video|image|daily|hourly|weekly|\d+-day)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?[^.\n]{0,95}(?:reached|hit|exceeded|exhausted|depleted|capped|block(?:ed|ing))|block(?:ed|ing)\s+by\s+(?:the\s+|your\s+)?(?:same\s+)?(?:hourly|daily|weekly|\d+-day|video|image)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?|(?:at|over|past)\s+(?:the|your)\s+(?:hourly|daily|weekly|\d+-day)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?|(?:hit|reached|exhausted)\s+(?:the|your)\s+(?:hourly|daily|weekly|\d+-day|video|image)(?:[\s-]+(?:video|image|generation|usage))*[\s-]+limits?|limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)\s+has\s+been\s+reached|limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)\s+is\s+(?:still\s+)?(?:reached|exhausted|hit)|\bat\s+the\s+video\s+limit\s+for\s+the\s+last\s+\d+\s+days|(?:hit|reached)\s+(?:its|the|your)\s+limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)|weekly limit (?:reached|hit|exhausted)|you(?:'|’)ve reached your|额度不足|积分不足|达到上限/i;
 const REPLY_REGION_RE = /(?:isn(?:'|’)?t|not)\s+(?:currently\s+)?available\b[^.\n]{0,60}\b(?:country|region)\b/i;
 const REPLY_REFUSAL_RE = /\b(?:safety|integrity) check\b|\bpolic(?:y|ies)\b|guideline|\bviolat|inappropriate|harmful|sexually|explicit content|against (?:(?:the|our|meta(?:'s)?)\s+(?:polic(?:y|ies)|guidelines?|rules?|terms|standards)|meta(?:'s)?\s+polic)|not (?:able|allowed|permitted) to (?:create|generate|make|depict)|can(?:'|’)?t (?:create|generate|make|depict) (?:that|this|images? of|videos? of|content)|违反|不当内容|政策/i;
-const REPLY_PROVIDER_ERR_RE = /generation is (?:currently |really |very )?busy|\bfailed (?:twice|on both attempts)\b|\bupstream\b|\bINTERNAL\b|bad gateway|gateway time-?out|service (?:is |was )?(?:temporarily |currently )?(?:unavailable|down|overloaded)|\boverloaded\b|temporarily unavailable|internal (?:server )?error|\bserver error\b|technical (?:issue|error|problem|difficult)|unexpected (?:error|issue|problem|glitch)|something went wrong|didn(?:'|’)?t (?:generate|render|finish rendering)|(?:generation|render(?:ing)?) (?:failed|errored|timed out)/i;
+const REPLY_PROVIDER_ERR_RE = /generation is (?:currently |really |very )?busy|\bfailed twice\b|\bon both attempts\b|\bno playable\b|\bupstream\b|\bINTERNAL\b|bad gateway|gateway time-?out|service (?:is |was )?(?:temporarily |currently )?(?:unavailable|down|overloaded)|\boverloaded\b|temporarily unavailable|internal (?:server )?error|\bserver error\b|technical (?:issue|error|problem|difficult)|unexpected (?:error|issue|problem|glitch)|something went wrong|didn(?:'|’)?t (?:generate|render|finish rendering)|(?:generation|render(?:ing)?) (?:failed|errored|timed out)/i;
 const REPLY_MEDIA_REPORT_RE = /\.(?:webp|png|jpe?g|mp4|webm)\b|imagine_media|deliverable|generated\s+.*image|verified\s+generated|artifact/i;
 
 export function classifyMuseReply(text) {
@@ -416,6 +416,20 @@ export function classifyMuseReply(text) {
   if (REPLY_PROVIDER_ERR_RE.test(t)) return "provider_error";
   if (REPLY_MEDIA_REPORT_RE.test(t)) return "media_pending";
   return "unknown";
+}
+
+/** Why a job failed, in one stable word, so callers need not read Muse's sentences. */
+export function failureReason(code, message) {
+  const c = String(code || ""), t = String(message || "");
+  if (/ERR_(?:PROXY|TUNNEL|SOCKS)|proxy (?:authentication|connection)/i.test(t)) return "PROXY_FAILED";
+  const cls = classifyMuseReply(t);
+  if (c === "HET_TOKEN_3H" || cls === "quota") return WEEKLY_QUOTA_RE.test(t) ? "QUOTA_WEEKLY" : "QUOTA";
+  if (c === "REGION_UNSUPPORTED" || cls === "region") return "REGION_UNAVAILABLE";
+  if (c === "CONTENT_REFUSED" || cls === "refused") return "SAFETY_BLOCKED";
+  if (/\b(?:is|really|very|currently) busy\b|overloaded/i.test(t)) return "PROVIDER_BUSY";
+  if (cls === "provider_error") return "PROVIDER_FAILED";
+  if (c === "PROVIDER_ERROR" && ASYNC_MEDIA_PROMISE_RE.test(t)) return "ACK_NO_FILE";
+  return !c || c === "PROVIDER_ERROR" ? "PROVIDER_FAILED" : c;
 }
 
 export function publicMuseText(text) {

@@ -19,6 +19,7 @@ import path from "node:path";
 import { rankMusePoolQuant } from "./quant-risk.mjs";
 import { compileXuongShotPrompt } from "./xuong-phim-lane.mjs";
 import { MEMUSE_VERSION } from "./version.mjs";
+import { failureReason } from "./muse-noise-channel.mjs";
 
 const SAFE_INLINE_REF_BUDGET_BYTES = 7 * 1024 * 1024; // 7 MiB safety margin under Muse 8 MiB limit
 
@@ -310,6 +311,8 @@ function looksLikeMedia(buf) {
     buf.toString("latin1", 8, 12) === "WEBP" || buf.toString("latin1", 4, 8) === "ftyp";
 }
 
+const withReason = (err) => ({ ...err, reason: failureReason(err?.code, err?.message) });
+
 export function precompressReferenceImageBuffer(buf, mime = "image/png", perImageMaxBytes = SAFE_INLINE_REF_BUDGET_BYTES) {
   if (!Buffer.isBuffer(buf)) throw new Error("Invalid reference buffer");
   if (buf.length <= perImageMaxBytes && mime !== "image/webp") {
@@ -472,6 +475,7 @@ export class MuseGateway {
       ok: true,
       max_global_concurrent: limits.maxGlobalConcurrent,
       max_per_account_concurrent: limits.maxPerAccountConcurrent,
+      draining: Boolean(this.draining),
       active_running: this._activeRunning,
       available_slots: Math.max(0, limits.maxGlobalConcurrent - this._activeRunning - this._waitQueue.length),
       waiting_queue_depth: this._waitQueue.length,
@@ -493,7 +497,8 @@ export class MuseGateway {
         entry.resolve({ cancelled: true });
         continue;
       }
-      if (this._activeRunning >= limits.maxGlobalConcurrent) break;
+      // Draining before a restart: running jobs finish, queued ones start again after it.
+      if (this.draining || this._activeRunning >= limits.maxGlobalConcurrent) break;
 
       const ready = this.kameleo ? this.kameleo.listReadyProfiles({ allowVideoQuotaCooldown: entry.kind === "chat" }) : [];
       if (!ready.length) {
@@ -632,6 +637,8 @@ export class MuseGateway {
       );
 
       CREATE INDEX IF NOT EXISTS idx_muse_jobs_req ON muse_jobs(request_id);
+      CREATE INDEX IF NOT EXISTS idx_muse_jobs_status ON muse_jobs(status);
+      CREATE INDEX IF NOT EXISTS idx_muse_jobs_created ON muse_jobs(created_at, id);
 
       CREATE TABLE IF NOT EXISTS muse_assets (
         id TEXT PRIMARY KEY,
@@ -708,7 +715,7 @@ export class MuseGateway {
       thread_url: row.thread_url || null,
       result,
       outputs: JSON.parse(row.outputs_json || "[]"),
-      error: row.error_json ? JSON.parse(row.error_json) : null,
+      error: row.error_json ? withReason(JSON.parse(row.error_json)) : null,
       version: Number(row.version || 1),
       created_at: row.created_at,
       started_at: row.started_at || null,
@@ -1095,9 +1102,12 @@ export class MuseGateway {
       if (/^VM_RETRY_COOLDOWN_10M\b/i.test(n)) return 1;
       return 0;
     };
+    // Two or more failures in a row: use the other accounts first.
+    const failStreak = (p) => ((n) => (n >= 2 ? n : 0))(this.telemetry[p.alias]?.streak || 0);
     const sorted = [...finalPool].sort(
       (a, b) =>
         noteRank(a) - noteRank(b) ||
+        failStreak(a) - failStreak(b) ||
         (a.failCount || 0) - (b.failCount || 0) ||
         (!rested.length ? (this._accountRestUntil.get(a.alias.toLowerCase()) || 0) - (this._accountRestUntil.get(b.alias.toLowerCase()) || 0) : 0) ||
         (Number(a.lastUsedAt || 0) - Number(b.lastUsedAt || 0)) ||
@@ -1245,6 +1255,37 @@ export class MuseGateway {
       this._pumpWaitQueue();
       this._notifyJobWaiters(jobId);
     }
+    return this._formatNativeJob(this.memuseDb.db.prepare("SELECT * FROM muse_jobs WHERE id = ?").get(jobId));
+  }
+
+  /** Reads the Muse conversation of a failed job again, for a file that came late. Sends nothing to Muse. */
+  recheckMuseJob(jobId) {
+    const row = this.memuseDb.db.prepare("SELECT * FROM muse_jobs WHERE id = ?").get(jobId);
+    const refuse = (message, statusCode, code) => Object.assign(new Error(message), { statusCode, code });
+    if (!row) throw refuse(`Job not found: ${jobId}`, 404, "JOB_NOT_FOUND");
+    if (["queued", "running"].includes(row.status)) return this._formatNativeJob(row);
+    if (!["failed", "needs_review"].includes(row.status) || !row.conversation_id || !row.account) {
+      throw refuse("Only a failed job that reached Muse can be checked again", 409, "NOTHING_TO_RECHECK");
+    }
+    if (!this._pickLocalReadyAccount(row.account, { peekOnly: true, ignoreInFlight: true, kind: row.kind })) {
+      throw refuse(`Account ${row.account} is resting or signed out; try again later`, 409, "ACCOUNT_NO_LONGER_READY");
+    }
+    this.memuseDb.db
+      .prepare("UPDATE muse_jobs SET status = 'running', error_json = NULL, version = version + 1, updated_at = ? WHERE id = ?")
+      .run(this.memuseDb.now(), jobId);
+    this._runNativeJobAsync({
+      jobId,
+      kind: row.kind,
+      prompt: row.prompt,
+      accountAlias: row.account,
+      allowFailover: false,
+      execMode: "http",
+      refIds: [],
+      conversationId: row.conversation_id,
+      resumeOnly: true,
+      existingConversationId: row.conversation_id,
+      headless: true,
+    });
     return this._formatNativeJob(this.memuseDb.db.prepare("SELECT * FROM muse_jobs WHERE id = ?").get(jobId));
   }
 
@@ -1689,7 +1730,14 @@ export class MuseGateway {
     }
     const kind = body.kind === "anh" ? "image" : body.kind || "video";
     const repeat = Math.max(1, Math.min(4, Number(body.repeat) || 1));
-    const preferredAccount = body.account || "auto";
+    let preferredAccount = body.account || "auto";
+    if (/^kp_\w+$/.test(preferredAccount)) {
+      const byId = this.kameleo?.listProfiles().find((p) => p.id === preferredAccount);
+      if (!byId) throw Object.assign(new Error(`No account with id ${preferredAccount}`), { statusCode: 400, code: "ACCOUNT_NOT_FOUND" });
+      preferredAccount = byId.alias;
+    }
+    // account_strict: wait for the named account and never move the job to another one.
+    const strictAccount = body.account_strict === true && preferredAccount !== "auto";
 
     // Handle inline/saved references upfront into local muse_references
     const refIds = [];
@@ -1822,7 +1870,8 @@ export class MuseGateway {
         prompt: finalPrompt.slice(0, kind === "chat" ? 32000 : 4000),
         accountAlias: accPick.alias,
         initialProxyKey: accPick.proxyKey || "",
-        allowFailover: !body.conversation_id,
+        allowFailover: !body.conversation_id && !strictAccount,
+        strictAccount,
         execMode: body.exec_mode || "auto",
         refIds,
         conversationId: body.conversation_id || null,
@@ -1838,7 +1887,7 @@ export class MuseGateway {
     };
   }
 
-  _runNativeJobAsync({ jobId, kind, prompt, accountAlias, initialProxyKey = "", allowFailover = false, execMode = "auto", refIds, conversationId, resumeOnly = false, existingConversationId = null, headless }) {
+  _runNativeJobAsync({ jobId, kind, prompt, accountAlias, initialProxyKey = "", allowFailover = false, execMode = "auto", refIds, conversationId, strictAccount = false, resumeOnly = false, existingConversationId = null, headless }) {
     (async () => {
       const checkCancelled = () => {
         const cur = this.memuseDb.db.prepare("SELECT status FROM muse_jobs WHERE id = ?").get(jobId);
@@ -1850,7 +1899,7 @@ export class MuseGateway {
         jobId,
         kind,
         preferredAlias: accountAlias || "auto",
-        lockAccount: Boolean(resumeOnly || conversationId),
+        lockAccount: Boolean(resumeOnly || conversationId || strictAccount),
         checkCancelled,
       });
       if (lease.cancelled || checkCancelled()) {
@@ -2020,9 +2069,13 @@ export class MuseGateway {
   _recordTelemetry(accountAlias, ok, errCode = null) {
     if (!accountAlias || accountAlias === "auto") return;
     const cur = this.telemetry[accountAlias] || { successes: 0, failures: 0, lastError: null };
-    if (ok) cur.successes += 1;
-    else {
+    if (ok) {
+      cur.successes += 1;
+      cur.streak = 0;
+    } else {
       cur.failures += 1;
+      // A refused prompt says nothing about the account.
+      if (errCode !== "CONTENT_REFUSED") cur.streak = (cur.streak || 0) + 1;
       cur.lastError = errCode;
     }
     this.telemetry[accountAlias] = cur;

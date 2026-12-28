@@ -59,7 +59,7 @@ Nếu có MCP server `memuse`, ưu tiên các tool `muse_status`, `muse_generate
 | 403 `untrusted_origin`, `untrusted_host`, `cross_site_request` | Xem phần Bảo mật trong maintain.md |
 | 403 về approval hoặc PIN | Chỉ người dùng duyệt, trên giao diện của máy chủ. Không tự đặt, đoán hay hỏi PIN |
 | 429 `SAFETY_QUEUE_FULL`, `ACCOUNT_ALREADY_GENERATING` | Chờ `Retry-After`; dùng `account: "auto"` |
-| `PROVIDER_ERROR` | Đọc `error.message`. Nếu bị từ chối nội dung thì sửa prompt, không gửi lại y nguyên |
+| Job `failed` | Xem `error.reason`. `SAFETY_BLOCKED`: sửa prompt hoặc ảnh, không gửi lại y nguyên. `PROVIDER_BUSY`, `PROVIDER_FAILED`: chờ rồi gửi lại 1 lần. `QUOTA`, `QUOTA_WEEKLY`, `REGION_UNAVAILABLE`: đổi tài khoản. `PROXY_FAILED`: báo người dùng. `ACK_NO_FILE`: Muse nhận rồi mà chưa có file, gọi `POST /v1/jobs/{id}/recheck` sau vài phút |
 | `ACCOUNT_VM_UNAVAILABLE` | Lỗi tạm phía Muse. Thử lại tối đa một lần với ID mới |
 | `CHECKPOINT` | Dừng và báo người dùng. Không tìm cách vượt xác minh |
 

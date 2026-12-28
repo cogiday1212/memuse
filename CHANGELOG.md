@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.12.2 — 2026-12-29
+
+### Thêm
+
+- `error.reason`: một từ cố định cho biết vì sao lượt hỏng (bị chặn an toàn, hết hạn mức, Muse bận, proxy lỗi…).
+- `POST /v1/jobs/{id}/recheck`: lấy lại video ra muộn mà không tốn thêm lượt.
+- `account` nhận cả mã `kp_...`; `account_strict` giữ lượt ở đúng tài khoản đã chọn.
+- Chế độ chờ làm nốt trước khi khởi động lại (`drain`).
+
+### Sửa
+
+- Máy chủ chậm hoặc đứng vài giây khi có nhiều tài khoản và nhiều chương trình cùng hỏi trạng thái.
+- Tài khoản hỏng từ hai lượt liền được xếp sau các tài khoản khác.
+
 ## 1.12.1 — 2026-12-28
 
 ### Sửa

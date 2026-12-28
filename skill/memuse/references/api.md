@@ -20,6 +20,8 @@ Danh sách máy đọc được: `GET /v1/openapi.json`. Danh sách tool MCP: g�
 
 `account` nhận tên hiển thị, email hoặc id `kp_...`. Mặc định tài khoản đang bận thì job chuyển sang tài khoản khác; thêm `"account_strict": true` để chờ đúng tài khoản đó.
 
+Số lượt cùng lúc được chia đều cho các bên đang dùng, mỗi key ở mỗi máy là một bên. Hai chương trình dùng chung key trên cùng máy tính là một bên, nên tạo key riêng cho từng chương trình. Xem `callers` trong `GET /api/safety-limits`.
+
 Job trả về: `id`, `status`, `account`, `thread_url`, `result.text`, `outputs[]` (`asset_id`, `mime`, `bytes`, `sha256`, `width`, `height`, `duration_ms`, `download_url`, `local_path`), `error.code`, `error.message`.
 
 ## Tương thích OpenAI, Anthropic, Codex

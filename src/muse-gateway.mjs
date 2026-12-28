@@ -13,6 +13,7 @@
  */
 import childProcess from "node:child_process";
 import crypto from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -378,6 +379,9 @@ function randBetween(minMs, maxMs) {
   return Math.floor(lo + Math.random() * (hi - lo + 1));
 }
 
+// A caller keeps its share this long after its last job, so a short pause between two clips does not lose it.
+const CALLER_ACTIVE_MS = 10 * 60_000;
+
 export class MuseGateway {
   constructor(memuseDb, ragEngine, outputDir = path.resolve("output")) {
     this.memuseDb = memuseDb;
@@ -392,6 +396,8 @@ export class MuseGateway {
     this._accountRestUntil = new Map();
     this._accountMediaHistory = new Map();
     this._waitQueue = [];
+    this.callerStore = new AsyncLocalStorage(); // who sent the current request
+    this._callers = new Map(); // caller -> { running, seenAt, startedAt }
     this._staggerChain = Promise.resolve();
     this._initNativeTables();
   }
@@ -458,6 +464,16 @@ export class MuseGateway {
     return { resting: false, reason: "", untilMs: 0 };
   }
 
+  _callerSummary(limits) {
+    const { each } = this._callerShare(limits);
+    return [...this._callers].map(([name, c]) => ({
+      name,
+      running: c.running,
+      waiting: this._waitQueue.filter((w) => w.caller === name).length,
+      share: Math.min(each, limits.maxGlobalConcurrent),
+    }));
+  }
+
   getSafetyGovernorStatus() {
     const limits = this.getSafetyLimits();
     const nowMs = Date.now();
@@ -479,6 +495,7 @@ export class MuseGateway {
       active_running: this._activeRunning,
       available_slots: Math.max(0, limits.maxGlobalConcurrent - this._activeRunning - this._waitQueue.length),
       waiting_queue_depth: this._waitQueue.length,
+      callers: this._callerSummary(limits),
       max_queue_depth: limits.maxQueueDepth,
       in_flight_accounts: Array.from(this._inFlightAccounts),
       resting_accounts: restingCount,
@@ -487,24 +504,57 @@ export class MuseGateway {
     };
   }
 
+  _caller(name) {
+    if (!this._callers.has(name)) this._callers.set(name, { running: 0, seenAt: 0, startedAt: 0 });
+    return this._callers.get(name);
+  }
+
+  /**
+   * How many jobs each caller may run at once. The limit is split evenly between the callers using MeMuse now:
+   * with a job running or waiting, or active in the last CALLER_ACTIVE_MS. A caller alone gets everything.
+   */
+  _callerShare(limits) {
+    const now = Date.now();
+    const waiting = new Set(this._waitQueue.map((w) => w.caller));
+    for (const [name, c] of this._callers) {
+      if (!c.running && !waiting.has(name) && now - c.seenAt > CALLER_ACTIVE_MS) this._callers.delete(name);
+    }
+    const active = Math.max(1, this._callers.size);
+    return { active, each: Math.max(1, Math.ceil(limits.maxGlobalConcurrent / active)) };
+  }
+
+  /** Next job to start: one already sent to Muse first, then the caller with the fewest running, then the longest idle. */
+  _nextWaiting(skip, share) {
+    let best = null;
+    for (const w of this._waitQueue) {
+      if (skip.has(w)) continue;
+      if (w.resume) return w;
+      const c = this._caller(w.caller);
+      if (c.running >= share.each) continue;
+      const b = best && this._caller(best.caller);
+      if (!best || c.running < b.running || (c.running === b.running && c.startedAt < b.startedAt)) best = w;
+    }
+    return best;
+  }
+
   _pumpWaitQueue() {
     const limits = this.getSafetyLimits();
-    let i = 0;
-    while (i < this._waitQueue.length) {
-      const entry = this._waitQueue[i];
-      if (entry.checkCancelled?.()) {
-        this._waitQueue.splice(i, 1);
-        entry.resolve({ cancelled: true });
-        continue;
-      }
+    for (const w of [...this._waitQueue]) {
+      if (!w.checkCancelled?.()) continue;
+      this._waitQueue.splice(this._waitQueue.indexOf(w), 1);
+      w.resolve({ cancelled: true });
+    }
+    const skip = new Set();
+    for (;;) {
+      const entry = this._nextWaiting(skip, this._callerShare(limits));
+      if (!entry) break;
+      skip.add(entry);
+      const leaveQueue = () => this._waitQueue.splice(this._waitQueue.indexOf(entry), 1);
       // Draining before a restart: running jobs finish, queued ones start again after it.
       if (this.draining || this._activeRunning >= limits.maxGlobalConcurrent) break;
 
       const ready = this.kameleo ? this.kameleo.listReadyProfiles({ allowVideoQuotaCooldown: entry.kind === "chat" }) : [];
-      if (!ready.length) {
-        i += 1;
-        continue;
-      }
+      if (!ready.length) continue;
 
       let chosen = null;
       const pref = entry.preferredAlias;
@@ -513,7 +563,7 @@ export class MuseGateway {
         if (!this._inFlightAccounts.has(prefLc)) {
           chosen = ready.find((p) => p.alias.toLowerCase() === prefLc || p.email?.toLowerCase() === prefLc) || null;
           if (!chosen) {
-            this._waitQueue.splice(i, 1);
+            leaveQueue();
             entry.resolve({ cancelled: false, unavailable: true, alias: pref });
             continue;
           }
@@ -533,12 +583,12 @@ export class MuseGateway {
         }
       }
 
-      if (!chosen) {
-        i += 1;
-        continue;
-      }
+      if (!chosen) continue;
 
-      this._waitQueue.splice(i, 1);
+      leaveQueue();
+      const callerState = this._caller(entry.caller);
+      callerState.running += 1;
+      callerState.startedAt = Date.now();
       const leasedAlias = chosen.alias;
       const leasedLc = leasedAlias.toLowerCase();
       this._activeRunning += 1;
@@ -569,6 +619,8 @@ export class MuseGateway {
       const release = (completedOk = false) => {
         if (released) return;
         released = true;
+        callerState.running = Math.max(0, callerState.running - 1);
+        callerState.seenAt = Date.now();
         this._inFlightAccounts.delete(currentAliasLc);
         this._activeRunning = Math.max(0, this._activeRunning - 1);
         const curLimits = this.getSafetyLimits();
@@ -595,9 +647,11 @@ export class MuseGateway {
     }
   }
 
-  _acquireGovernorLease({ jobId, kind = "video", preferredAlias = "auto", lockAccount = false, checkCancelled = null }) {
+  _acquireGovernorLease({ jobId, kind = "video", preferredAlias = "auto", lockAccount = false, checkCancelled = null, caller = "", resume = false }) {
     return new Promise((resolve) => {
-      this._waitQueue.push({ jobId, kind, preferredAlias, lockAccount, checkCancelled, resolve });
+      const from = caller || this.callerStore.getStore() || "Máy này";
+      this._caller(from).seenAt = Date.now();
+      this._waitQueue.push({ jobId, kind, preferredAlias, lockAccount, checkCancelled, caller: from, resume, resolve });
       this._pumpWaitQueue();
     });
   }
@@ -672,6 +726,7 @@ export class MuseGateway {
     for (const colSql of [
       "ALTER TABLE muse_jobs ADD COLUMN started_at TEXT;",
       "ALTER TABLE muse_jobs ADD COLUMN choices_json TEXT;",
+      "ALTER TABLE muse_jobs ADD COLUMN caller TEXT;",
       "ALTER TABLE muse_assets ADD COLUMN sha256 TEXT;",
       "ALTER TABLE muse_assets ADD COLUMN source_locator TEXT;",
       "ALTER TABLE muse_assets ADD COLUMN trashed_at TEXT;",
@@ -1369,6 +1424,7 @@ export class MuseGateway {
           kind: r.kind,
           prompt: r.prompt,
           accountAlias: r.account || this._pickLocalReadyAccount("auto")?.alias || "",
+          caller: r.caller || "",
           allowFailover: true,
           execMode: "auto",
           refIds,
@@ -1382,6 +1438,7 @@ export class MuseGateway {
           kind: r.kind,
           prompt: r.prompt,
           accountAlias: r.account,
+          caller: r.caller || "",
           allowFailover: false,
           execMode: "http",
           refIds,
@@ -1831,7 +1888,12 @@ export class MuseGateway {
         );
       }
     }
-    if (this._waitQueue.length + repeat > safetyLimits.maxQueueDepth) {
+    // The queue is split the same way, so one caller cannot fill it for everybody.
+    const me = this.callerStore.getStore() || "Máy này";
+    this._caller(me).seenAt = Date.now();
+    const mine = this._waitQueue.filter((w) => w.caller === me).length;
+    const myDepth = Math.ceil(safetyLimits.maxQueueDepth / this._callerShare(safetyLimits).active);
+    if (this._waitQueue.length + repeat > safetyLimits.maxQueueDepth || mine + repeat > myDepth) {
       throw Object.assign(new Error("Safety Governor queue full — back off and retry"), {
         statusCode: 429,
         retryAfterSec: 12,
@@ -1847,8 +1909,8 @@ export class MuseGateway {
       this.memuseDb.db
         .prepare(
           `INSERT INTO muse_jobs
-           (id, request_id, kind, prompt, status, account, conversation_id, reference_ids_json, version, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, 1, ?, ?)`
+           (id, request_id, kind, prompt, status, account, conversation_id, reference_ids_json, version, created_at, updated_at, caller)
+           VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, 1, ?, ?, ?)`
         )
         .run(
           jobId,
@@ -1859,7 +1921,8 @@ export class MuseGateway {
           body.conversation_id || null,
           JSON.stringify(refIds),
           ts,
-          ts
+          ts,
+          this.callerStore.getStore() || null
         );
       createdJobs.push(this._formatNativeJob(this.memuseDb.db.prepare("SELECT * FROM muse_jobs WHERE id = ?").get(jobId)));
 
@@ -1887,7 +1950,7 @@ export class MuseGateway {
     };
   }
 
-  _runNativeJobAsync({ jobId, kind, prompt, accountAlias, initialProxyKey = "", allowFailover = false, execMode = "auto", refIds, conversationId, strictAccount = false, resumeOnly = false, existingConversationId = null, headless }) {
+  _runNativeJobAsync({ jobId, kind, prompt, accountAlias, initialProxyKey = "", allowFailover = false, execMode = "auto", refIds, conversationId, caller = "", strictAccount = false, resumeOnly = false, existingConversationId = null, headless }) {
     (async () => {
       const checkCancelled = () => {
         const cur = this.memuseDb.db.prepare("SELECT status FROM muse_jobs WHERE id = ?").get(jobId);
@@ -1901,6 +1964,8 @@ export class MuseGateway {
         preferredAlias: accountAlias || "auto",
         lockAccount: Boolean(resumeOnly || conversationId || strictAccount),
         checkCancelled,
+        caller,
+        resume: resumeOnly,
       });
       if (lease.cancelled || checkCancelled()) {
         lease.release?.(false);

@@ -1307,4 +1307,52 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       db.prepare("DELETE FROM kameleo_profiles WHERE id LIKE 'kp_t37%'").run();
     }
   });
+
+  await t.test("38. Simultaneous jobs are split evenly between callers", async () => {
+    const g = app.gateway, db = app.db.db, before = g.getSafetyLimits();
+    const saved = app.db.getSetting("safety_limits", {}), callers = g._callers, realNow = Date.now;
+    const add = db.prepare("INSERT INTO kameleo_profiles (id, alias, kameleo_profile_id, proxy_key, muse_ready, state, created_at, updated_at) VALUES (?, ?, ?, '', 1, 'ready', ?, ?)");
+    for (let i = 0; i < 40; i++) add.run("kp_t38" + i, "fair" + i, "t38" + i, app.db.now(), app.db.now());
+    const leases = { a: [], b: [], c: [] };
+    const ask = (who, n) => { for (let i = 0; i < n; i++) void g._acquireGovernorLease({ jobId: who + i, caller: who }).then((l) => leases[who].push(l)); };
+    const settle = () => new Promise((r) => setTimeout(r, 20));
+    const running = () => ["a", "b", "c"].map((k) => g._callers.get(k)?.running || 0);
+    const finish = async (who, n) => { for (let i = 0; i < n; i++) leases[who].shift().release(false); await settle(); };
+    try {
+      g._callers = new Map();
+      g.updateSafetyLimits({ maxGlobalConcurrent: 12 });
+      ask("a", 20); await settle();
+      assert.deepEqual(running(), [12, 0, 0], "alone: everything");
+      ask("b", 20); await settle();
+      await finish("a", 6);
+      assert.deepEqual(running(), [6, 6, 0], "two callers: 6 each");
+      ask("c", 20); await settle();
+      await finish("a", 2); await finish("b", 2);
+      assert.deepEqual(running(), [4, 4, 4], "three callers: 4 each");
+      await finish("b", 1);
+      assert.deepEqual(running(), [4, 4, 4], "a finished job is replaced by the same caller");
+      assert.equal(g.getSafetyGovernorStatus().callers.find((x) => x.name === "a").share, 4);
+
+      // b and c stop; ten minutes later a may use everything again.
+      for (const w of g._waitQueue.filter((x) => x.caller !== "a")) w.checkCancelled = () => true;
+      g._pumpWaitQueue(); await settle();
+      while (leases.b.some((l) => l.release)) { const l = leases.b.shift(); l.release?.(false); }
+      while (leases.c.some((l) => l.release)) { const l = leases.c.shift(); l.release?.(false); }
+      await settle();
+      assert.deepEqual(running(), [4, 0, 0], "their share is kept for a while");
+      Date.now = () => realNow() + 11 * 60_000;
+      ask("a", 8); await settle();
+      assert.deepEqual(running(), [12, 0, 0]);
+    } finally {
+      Date.now = realNow;
+      for (const w of g._waitQueue) w.checkCancelled = () => true;
+      g._pumpWaitQueue(); await settle();
+      for (const l of Object.values(leases).flat()) l.release?.(false);
+      g._callers = callers;
+      app.db.setSetting("safety_limits", saved);
+      db.prepare("DELETE FROM kameleo_profiles WHERE id LIKE 'kp_t38%'").run();
+      assert.equal(g._activeRunning, 0);
+      assert.equal(g.getSafetyLimits().maxGlobalConcurrent, before.maxGlobalConcurrent);
+    }
+  });
 });

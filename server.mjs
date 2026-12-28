@@ -908,6 +908,8 @@ export function createMeMuseApp({
         return sendJson(res, 403, { ok: false, error: "Zero-Trust Violation: approvals are only accepted on this PC, without an agent key" });
       }
       let keyScopes = null;
+      // Simultaneous jobs are split evenly between callers: one per key and address.
+      let caller = isLoopback ? "Máy này" : remoteAddr.replace(/^::ffff:/, "");
       if (requireKey && !isApprovalDecision) {
         const principal = link.authenticateAgentToken(candidateKey);
         if (!principal) {
@@ -917,11 +919,13 @@ export function createMeMuseApp({
           });
         }
         keyScopes = principal.scopes || [];
+        caller = `${principal.name || principal.id || "key"} · ${caller}`;
         const denied = denyReasonForScopes(keyScopes, req.method, pathname);
         if (denied) {
           return sendJson(res, 403, { ok: false, error: { code: "insufficient_scope", message: denied } });
         }
       }
+      gateway.callerStore.enterWith(caller);
 
       // --- Updates: check GitHub for a newer release; on this PC, download it and restart into it ---
       if (req.method === "GET" && pathname === "/api/app/update") {

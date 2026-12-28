@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.3 — 2026-12-29
+
+- Chia đều số lượt chạy cùng lúc cho các bên đang dùng (mỗi key ở mỗi máy là một bên): giới hạn 12 thì 2 bên mỗi bên 6, 3 bên mỗi bên 4. Một bên dùng thì được cả 12. Hàng chờ cũng chia đều.
+- `GET /api/safety-limits` cho biết từng bên đang chạy, đang chờ bao nhiêu lượt và phần của họ.
+
 ## 1.12.2 — 2026-12-29
 
 ### Thêm

@@ -1859,6 +1859,7 @@ export class MuseNoiseChannelManager {
     }
 
     const startRes = await this.bridge._startProfileInternal(row.kameleo_profile_id, { headless });
+    row.kameleo_profile_id = startRes.kameleoProfileId || row.kameleo_profile_id; // a lost Kameleo profile is re-created under a new id
     const browser = await this.bridge._connectPlaywright(startRes.wsEndpoint, row.kameleo_profile_id);
     try {
       const ctx = browser.contexts()[0] || (await browser.newContext());

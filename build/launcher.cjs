@@ -41,13 +41,16 @@ const HELP = `MeMuse ${manifest.version}
   MeMuse.exe --no-open    Không tự mở trình duyệt
   MeMuse.exe --portable   Lưu dữ liệu ngay cạnh file exe thay vì %LOCALAPPDATA%\\MeMuse
   MeMuse.exe --home <dir> Chọn thư mục dữ liệu
+  MeMuse.exe --background Chạy ngầm, không có cửa sổ; tự mở lại nếu gặp sự cố
+  MeMuse.exe --stop       Tắt MeMuse đang chạy (kể cả bản chạy ngầm)
+  MeMuse.exe --autostart on|off  Tự mở ngầm cùng Windows
   MeMuse.exe --install    Cài vào máy (bản Setup tự làm việc này khi bấm đúp)
   MeMuse.exe --uninstall  Gỡ khỏi máy; dữ liệu được giữ lại trừ khi bạn chọn xoá
   MeMuse.exe --version
 `;
 
 function readArgs(argv) {
-  const opts = { open: true, lan: false, portable: false, port: null, home: null, help: false, version: false, install: false, uninstall: false, installDir: null, yes: false, shortcuts: true };
+  const opts = { open: true, lan: false, portable: false, port: null, home: null, help: false, version: false, install: false, uninstall: false, installDir: null, yes: false, shortcuts: true, background: false, stop: false, autostart: null };
   for (let i = 0; i < argv.length; i++) {
     const eq = argv[i].indexOf("=");
     const name = eq > 0 ? argv[i].slice(0, eq) : argv[i];
@@ -64,7 +67,12 @@ function readArgs(argv) {
     else if (name === "--install") opts.install = true;
     else if (name === "--uninstall") opts.uninstall = true;
     else if (name === "--install-dir") opts.installDir = value();
-    else if (name === "--no-shortcuts") opts.shortcuts = false;
+    else if (name === "--background") opts.background = true;
+    else if (name === "--stop") opts.stop = true;
+    else if (name === "--autostart") {
+      opts.autostart = value();
+      if (!["on", "off"].includes(opts.autostart)) throw new Error("--autostart cần on hoặc off");
+    } else if (name === "--no-shortcuts") opts.shortcuts = false;
     else if (name === "--yes" || name === "-y") opts.yes = true;
     else if (name === "--help" || name === "-h" || name === "/?") opts.help = true;
     else if (name === "--version" || name === "-v") opts.version = true;
@@ -339,6 +347,11 @@ async function uninstall(opts) {
   if (opts.shortcuts) {
     removeShortcuts();
     reg("delete", UNINSTALL_KEY, "/f");
+    const script = path.join(DEFAULT_HOME, "autostart.vbs");
+    if (fs.existsSync(script)) {
+      reg("delete", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "/v", "MeMuse", "/f");
+      fs.rmSync(script, { force: true });
+    }
   }
 
   let dataNote = `Dữ liệu (tài khoản, video) được giữ lại ở ${DEFAULT_HOME}. Muốn xoá thì xoá thư mục đó.`;
@@ -355,6 +368,84 @@ async function uninstall(opts) {
     childProcess.spawn("cmd.exe", ["/d", "/s", "/c", `"${script}"`], { detached: true, stdio: "ignore", windowsHide: true, windowsVerbatimArguments: true }).unref();
   }
   console.log(`Đã gỡ MeMuse. ${dataNote}`);
+}
+
+// ---------- Background ----------
+const RESTART_DELAYS_S = [2, 5, 15, 30, 60, 60, 60];
+const STABLE_MS = 10 * 60_000;
+
+/**
+ * Keeps one MeMuse running without a window. A clean exit (shutdown, update, hand-over) ends the supervisor too;
+ * a crash, or a server that stops answering for a minute, is restarted, and it gives up after repeated crashes.
+ */
+async function superviseInBackground(opts) {
+  if (!process.env.MEMUSE_BACKGROUND) {
+    // Let go of the console this was started from.
+    childProcess.spawn(exePath, process.argv.slice(2), { detached: true, stdio: "ignore", windowsHide: true, env: { ...process.env, MEMUSE_BACKGROUND: "1" } }).unref();
+    console.log("MeMuse đang chạy ngầm. Tắt bằng: MeMuse.exe --stop");
+    return;
+  }
+  const port = opts.port || Number(process.env.MEMUSE_PORT || 47899);
+  const home = resolveHome(opts);
+  const logFile = path.join(home, "logs", "background.log");
+  fs.mkdirSync(path.dirname(logFile), { recursive: true });
+  const log = (line) => {
+    try {
+      if (fs.existsSync(logFile) && fs.statSync(logFile).size > 2 * 1024 * 1024) fs.renameSync(logFile, `${logFile}.1`);
+      fs.appendFileSync(logFile, `[${new Date().toISOString()}] ${line}\n`);
+    } catch {
+      // the log is a convenience; never stop for it
+    }
+  };
+  const args = process.argv.slice(2).filter((a) => a !== "--background" && a !== "--no-open");
+  const env = { ...process.env, MEMUSE_SUPERVISED: "1" };
+  delete env.MEMUSE_BACKGROUND;
+
+  for (let crashes = 0; ; ) {
+    const startedAt = Date.now();
+    log(`start MeMuse ${manifest.version}`);
+    const out = fs.openSync(logFile, "a");
+    const child = childProcess.spawn(exePath, [...args, "--no-open"], { cwd: home, env, stdio: ["ignore", out, out], windowsHide: true });
+    fs.closeSync(out);
+    let silent = 0;
+    const watch = setInterval(async () => {
+      if (Date.now() - startedAt < 60_000) return;
+      silent = (await probeRunning(port)) ? 0 : silent + 1;
+      if (silent >= 4) {
+        log("not answering for a minute: restarting it");
+        child.kill();
+      }
+    }, 15_000);
+    const code = await new Promise((resolve) => {
+      child.on("exit", (c) => resolve(c === null ? 1 : c));
+      child.on("error", () => resolve(1));
+    });
+    clearInterval(watch);
+    if (code === 0) return log("stopped normally");
+    crashes = Date.now() - startedAt > STABLE_MS ? 1 : crashes + 1;
+    const delay = RESTART_DELAYS_S[crashes - 1];
+    if (!delay) return log(`crashed ${crashes} times in a row: giving up`);
+    log(`exited with code ${code}: starting again in ${delay}s`);
+    await new Promise((r) => setTimeout(r, delay * 1000));
+  }
+}
+
+async function stopRunning(opts) {
+  const port = opts.port || Number(process.env.MEMUSE_PORT || 47899);
+  const dataDir = path.resolve(process.env.MEMUSE_DATA_DIR || path.join(resolveHome(opts), "data"));
+  if (!(await probeRunning(port))) return console.log(`Không có MeMuse nào đang chạy ở cổng ${port}.`);
+  const ok = (await requestShutdown(port, dataDir)) === 200 && (await waitUntilStopped(port));
+  if (!ok) throw new Error(`MeMuse ở cổng ${port} dùng dữ liệu khác hoặc không tắt được.`);
+  console.log("Đã tắt MeMuse.");
+}
+
+function setAutostart(opts) {
+  const home = resolveHome(opts);
+  fs.mkdirSync(home, { recursive: true });
+  const modulePath = path.join(unpackApp(home).appDir, "src", "autostart.mjs");
+  const { Autostart } = createRequire(modulePath)(modulePath);
+  const on = new Autostart({ exePath, home, args: process.argv.slice(2) }).set(opts.autostart === "on");
+  console.log(on ? "Đã bật: MeMuse tự mở ngầm khi bạn đăng nhập Windows." : "Đã tắt tự mở cùng Windows.");
 }
 
 // ---------- Run ----------
@@ -398,6 +489,7 @@ async function run(opts) {
   const { appDir } = unpackApp(home);
   process.env.MEMUSE_DATA_DIR = dataDir;
   process.env.MEMUSE_OUTPUT_DIR = process.env.MEMUSE_OUTPUT_DIR || path.join(home, "output");
+  process.env.MEMUSE_HOME_DIR = home;
   process.env.MEMUSE_EXE_PATH = exePath;
   process.env.MEMUSE_EXE_ARGS = JSON.stringify(process.argv.slice(2));
   process.chdir(home); // optional extras are looked up here: bin\ffmpeg.exe
@@ -436,9 +528,12 @@ async function main() {
     await uninstall(opts);
     return waitForKey();
   }
+  if (opts.stop) return stopRunning(opts);
+  if (opts.autostart) return setAutostart(opts);
   // The Setup file installs when double-clicked. An installed or portable copy, whatever its name, just runs.
   const setupFile = /setup/i.test(path.basename(exePath)) && !isPortable(opts) && !opts.home && !samePath(exeDir, DEFAULT_INSTALL_DIR);
   if (opts.install || setupFile) return install(opts);
+  if (opts.background) return superviseInBackground(opts);
   return run(opts);
 }
 

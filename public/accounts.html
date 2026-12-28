@@ -1,77 +1,46 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-i18n-auto>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MeMuse — Quản Lý Tài Khoản & IP Pool</title>
+  <title>MeMuse: Tài khoản nâng cao</title>
+  <link rel="stylesheet" href="/base.css" />
   <link rel="stylesheet" href="/styles.css" />
-  <style>
-    .acc-shell { max-width: 1560px; margin: 0 auto; padding: 16px 20px 64px; }
-    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
-    .kpi-label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
-    .kpi-val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-top: 4px; }
-    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .gov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
-    .gov-grid label { margin: 0 0 4px; font-size: 11px; }
-    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-    .chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
-    .chip.busy { color: var(--acc); border-color: color-mix(in srgb, var(--acc) 45%, transparent); background: color-mix(in srgb, var(--acc) 12%, transparent); }
-    .chip.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.1); }
-    .chip.warn { color: var(--warn); border-color: rgba(251, 191, 36, 0.4); background: rgba(251, 191, 36, 0.1); }
-    .chip.err { color: var(--err); border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.1); }
-    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 12px 0; }
-    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-    .f-pill { border: 1px solid var(--border); background: var(--surface); color: var(--muted); padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .f-pill:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.35); }
-    .f-pill.active { background: linear-gradient(135deg, var(--acc), var(--acc2)); color: #fff; border-color: rgba(255,255,255,.3); box-shadow: 0 8px 20px -12px var(--acc); }
-    .bulk-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
-    .table-wrap { overflow: auto; max-height: 620px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-    .acc-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .acc-table thead th { position: sticky; top: 0; z-index: 5; background: var(--glass); backdrop-filter: blur(12px) saturate(165%); -webkit-backdrop-filter: blur(12px) saturate(165%); color: var(--muted); font-weight: 600; padding: 9px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-    .acc-table tbody tr:hover { background: var(--chipH); }
-    .acc-table td { padding: 7px 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.08); vertical-align: middle; }
-    .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 11.5px; }
-    .note-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-    .ck-badge { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-right: 3px; background: rgba(148,163,184,0.12); color: var(--muted); }
-    .ck-badge.on { color: var(--ok); background: rgba(52, 211, 153, 0.14); }
-    .ck-badge.off { color: var(--err); background: rgba(248, 113, 113, 0.12); }
-    .act-btn { padding: 4px 7px; font-size: 11px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
-    .act-btn:hover { background: var(--chipH); }
-    .act-btn.danger { color: var(--err); border-color: rgba(248, 113, 113, 0.35); }
-    .drawer { margin-top: 12px; display: none; }
-    .drawer.open { display: block; }
-    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 90; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border: 1px solid var(--acc); color: var(--text); padding: 10px 14px; border-radius: 12px; font-size: 12.5px; box-shadow: var(--shadow); display: none; max-width: 440px; }
-    .toast.show { display: block; }
-    .toast.err { border-color: var(--err); color: #fecaca; }
-    .chk-inline { width: auto; accent-color: var(--primary); cursor: pointer; }
-  </style>
+  <script>try { if (localStorage.getItem("memuse.studio.dark") === "1") document.documentElement.classList.add("dark"); } catch (e) {}</script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <a class="btn" href="/" style="text-decoration:none;padding:6px 10px;font-size:12px">← Studio</a>
-      <a class="btn" href="/api-agent" style="text-decoration:none;padding:6px 10px;font-size:12px">🔌 API &amp; Agent</a>
-      <span>👥 Quản Lý Tài Khoản & IP Pool</span>
-      <span class="brand-badge">MeMuse</span>
+  <aside class="side">
+    <div class="logo"><span class="mark">M</span> MeMuse</div>
+    <nav aria-label="Chính">
+      <a href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Studio</a>
+      <a href="/studio.html#queue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Hàng chờ</a>
+      <a href="/studio.html#batch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8.5 4.3L12 12.6 3.5 8.3zM4 12.4l8 4 8-4M4 16.2l8 4 8-4"/></svg>Hàng loạt</a>
+      <a href="/studio.html#library"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="13" height="13" rx="2.5"/><path d="M4 8v9.5A2.5 2.5 0 0 0 6.500 20H16M8 15l3.500-3.500L17 17"/></svg>Thư viện</a>
+      <a href="/import.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c1.900.8 3 2.600 3 4.900"/></svg>Tài khoản</a>
+      <a href="/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Cài đặt</a>
+      <a href="/guide.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg>Hướng dẫn</a>
+    </nav>
+    <div class="seg side-mode" role="group" aria-label="Màu giao diện">
+      <button type="button" data-mode="0">Sáng</button><button type="button" data-mode="1">Tối</button>
     </div>
-    <div class="pills">
-      <span id="pill-engine" class="pill ok">Engine: --</span>
-      <span id="pill-updated" class="pill">Cập nhật: --</span>
-      <label class="pill" style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:var(--text)">
-        <input id="chk-auto-refresh" type="checkbox" checked class="chk-inline" /> Tự làm mới 5s
-      </label>
-      <button class="btn" id="btn-toggle-import">⚡ Auto-Login User/Pass + Proxy</button>
-      <button class="btn btn-danger" id="btn-stop-idle" title="Chỉ đóng trình duyệt MeMuse nhàn rỗi, không chạm session bên ngoài">🧹 Đóng Idle Browsers</button>
-      <button class="btn btn-primary" id="btn-refresh">↻ Refresh</button>
-    </div>
-  </header>
+    <a class="side-store" href="https://t.me/aloxstore_bot" target="_blank" rel="noopener noreferrer" title="Mở store trên Telegram">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 9.500L5 4.500h14l1.500 5M4.500 9.500V19a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9.500M3.500 9.500h17M9.500 20v-5.500h5V20"/></svg>
+      <span><b>Store</b><small>@aloxstore_bot</small></span>
+    </a>
+  </aside>
 
-  <main class="acc-shell">
+
+  <main class="view dash">
+    <div class="head">
+      <div><h1>Tài khoản nâng cao</h1><p>Nhịp an toàn, trạng thái chi tiết và thao tác hàng loạt.</p></div>
+      <div class="head-acts"><label class="auto"><input id="chk-auto-refresh" type="checkbox" checked /> Tự làm mới mỗi 5 giây</label><button class="btn" id="btn-toggle-import">Nhập nhanh</button><button class="btn" id="btn-stop-idle" title="Chỉ đóng trình duyệt do MeMuse mở và đang rảnh">Đóng trình duyệt rảnh</button><button class="btn black" id="btn-refresh">Làm mới</button></div>
+    </div>
+    <div class="seg subnav"><a href="/">Cài đặt chung</a><a href="/accounts" class="on" aria-current="page">Tài khoản nâng cao</a><a href="/api-agent">API &amp; Agent</a></div>
+    <div class="pills"><span id="pill-engine" class="pill">--</span><span id="pill-updated" class="pill">--</span></div>
     <!-- 4 KPI CARDS -->
     <section class="kpi-row">
       <div class="kpi-card">
-        <div class="kpi-label"><span>Pool Ready / Dùng được</span><span id="kpi-ready-badge" class="chip ok">--</span></div>
+        <div class="kpi-label"><span>Dùng được ngay</span><span id="kpi-ready-badge" class="chip ok">--</span></div>
         <div class="kpi-val" id="kpi-ready">--</div>
         <div class="kpi-sub" id="kpi-ready-sub">--</div>
       </div>
@@ -81,12 +50,12 @@
         <div class="kpi-sub" id="kpi-active-sub">--</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label"><span>IP Hygiene & Phân bổ</span><span id="kpi-dup-badge" class="chip ok">--</span></div>
+        <div class="kpi-label"><span>Địa chỉ IP</span><span id="kpi-dup-badge" class="chip ok">--</span></div>
         <div class="kpi-val" id="kpi-ips">--</div>
         <div class="kpi-sub" id="kpi-ips-sub">--</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label"><span>Jobs 24h gần nhất</span><span id="kpi-jobs-badge" class="chip">--</span></div>
+        <div class="kpi-label"><span>Lượt trong 24 giờ</span><span id="kpi-jobs-badge" class="chip">--</span></div>
         <div class="kpi-val" id="kpi-jobs">--</div>
         <div class="kpi-sub" id="kpi-jobs-sub">--</div>
       </div>
@@ -95,117 +64,117 @@
     <!-- SAFETY GOVERNOR PANEL -->
     <section class="card" style="margin-top:12px">
       <h3>
-        <span>🛡️ AccountSafetyGovernor — Giới Hạn Bảo Vệ Dàn Acc (Live)</span>
-        <span id="gov-status-text" style="font-size:12px;font-weight:500;color:var(--muted)">--</span>
+        <span>Giới hạn an toàn</span>
+        <span id="gov-status-text">--</span>
       </h3>
       <div class="gov-grid">
         <div>
-          <label>Max luồng toàn cục</label>
+          <label>Lượt chạy cùng lúc trên cả máy</label>
           <input id="gov-max-global" type="number" min="1" max="12" value="5" />
         </div>
         <div>
-          <label>Nghỉ sau job min (giây)</label>
+          <label>Nghỉ sau mỗi lượt, ít nhất (giây)</label>
           <input id="gov-rest-min" type="number" min="0" max="600" value="45" />
         </div>
         <div>
-          <label>Nghỉ sau job max (giây)</label>
+          <label>Nghỉ sau mỗi lượt, nhiều nhất (giây)</label>
           <input id="gov-rest-max" type="number" min="0" max="900" value="75" />
         </div>
         <div>
-          <label>Cap media / acc / giờ</label>
+          <label>Video và ảnh mỗi tài khoản mỗi giờ</label>
           <input id="gov-hourly-cap" type="number" min="1" max="60" value="6" />
         </div>
         <div>
-          <label>Stagger min (ms)</label>
+          <label>Giãn cách gửi, ít nhất (ms)</label>
           <input id="gov-stagger-min" type="number" min="0" max="30000" value="1800" />
         </div>
         <div>
-          <label>Stagger max (ms)</label>
+          <label>Giãn cách gửi, nhiều nhất (ms)</label>
           <input id="gov-stagger-max" type="number" min="0" max="60000" value="3400" />
         </div>
         <div>
-          <label>Max độ sâu hàng đợi</label>
+          <label>Số lượt tối đa trong hàng chờ</label>
           <input id="gov-max-queue" type="number" min="5" max="500" value="60" />
         </div>
         <div>
-          <button class="btn btn-primary" id="btn-save-gov" style="width:100%">💾 Lưu Giới Hạn</button>
+          <button class="btn btn-primary" id="btn-save-gov" style="width:100%">Lưu giới hạn</button>
         </div>
       </div>
       <div class="chip-row" id="gov-inflight-chips">
-        <span class="chip">Chưa có acc nào đang chạy.</span>
+        <span class="chip">Không có tài khoản nào đang chạy.</span>
       </div>
     </section>
 
     <!-- COLLAPSIBLE BULK AUTO-LOGIN (USER/PASS + PROXY LIST) DRAWER -->
     <section class="card drawer" id="import-drawer">
       <h3>
-        <span>⚡ Dán User/Pass Auto-Login Qua Proxy (Email|Pass · Email:Pass · Email Pass · 2FA · Cookie · Team Pack)</span>
-        <button class="btn" id="btn-close-import" style="padding:4px 9px;font-size:12px">Đóng</button>
+        <span>Nhập nhanh danh sách tài khoản</span>
+        <button class="btn" id="btn-close-import">Đóng</button>
       </h3>
       <div class="grid grid-2" style="gap:12px;margin-bottom:8px">
         <div>
           <div class="row" style="justify-content:space-between;margin-bottom:4px">
-            <label style="margin:0">Danh sách Tài khoản (<span id="lbl-acc-count">0</span> dòng)</label>
-            <input id="inp-import-file" type="file" accept=".txt,.csv,.json" style="max-width:210px;padding:3px 6px;font-size:11px" />
+            <label>Danh sách Tài khoản (<span id="lbl-acc-count">0</span> dòng)</label>
+            <input id="inp-import-file" type="file" accept=".txt,.csv,.json" style="max-width:210px" />
           </div>
-          <textarea id="inp-import-text" style="min-height:130px;font-family:'JetBrains Mono',Consolas,monospace;font-size:12px" placeholder="Dán mỗi dòng 1 acc:&#10;email|password&#10;email:password&#10;email password&#10;email|password|2FA_SECRET&#10;email|password|http://user:pass@host:port&#10;email|password|https://tempmail.plus/|[{cookies...}]"></textarea>
+          <textarea id="inp-import-text" style="min-height:130px" placeholder="Mỗi dòng một tài khoản:&#10;email|matkhau&#10;email:matkhau&#10;email|matkhau|MA2FA&#10;email|matkhau|http://user:pass@host:port"></textarea>
         </div>
         <div>
           <div class="row" style="justify-content:space-between;margin-bottom:4px">
-            <label style="margin:0">Danh sách Proxy (<span id="lbl-px-count">0 proxy · tối đa 0 acc</span>)</label>
-            <input id="inp-import-px-file" type="file" accept=".txt,.csv" style="max-width:210px;padding:3px 6px;font-size:11px" />
+            <label>Danh sách Proxy (<span id="lbl-px-count">0 proxy, đủ cho 0 tài khoản</span>)</label>
+            <input id="inp-import-px-file" type="file" accept=".txt,.csv" style="max-width:210px" />
           </div>
           <select id="sel-import-pxmode" style="margin-bottom:6px">
-            <option value="auto">Tự động: ưu tiên list proxy dán (trống → dùng kho MeMuse)</option>
-            <option value="custom_list">Chỉ dùng list proxy dán ở dưới (≤ Max acc/proxy)</option>
-            <option value="pool171">Dùng proxy đã nhập trong MeMuse (không có thì đi thẳng)</option>
-            <option value="vpn_direct">Direct / VPN máy đang bật</option>
+            <option value="auto">Tự động: dùng danh sách dán, không có thì dùng proxy đã lưu</option>
+            <option value="custom_list">Chỉ dùng danh sách dán bên dưới</option>
+            <option value="pool171">Dùng proxy đã lưu trong MeMuse</option>
+            <option value="vpn_direct">Dùng mạng của máy này</option>
           </select>
-          <textarea id="inp-import-proxies" style="min-height:94px;font-family:'JetBrains Mono',Consolas,monospace;font-size:12px" placeholder="Mỗi dòng 1 proxy (bỏ trống nếu dùng kho MeMuse):&#10;host:port:user:pass&#10;http://user:pass@host:port&#10;socks5://user:pass@host:port&#10;ip:port"></textarea>
-          <div class="stat-sub" id="lbl-saved-pool">Kho proxy MeMuse: đang kiểm tra...</div>
+          <textarea id="inp-import-proxies" style="min-height:94px" placeholder="Mỗi dòng một proxy:&#10;host:port:user:pass&#10;http://user:pass@host:port&#10;socks5://user:pass@host:port"></textarea>
+          <div class="stat-sub" id="lbl-saved-pool">Proxy đã lưu: đang kiểm tra…</div>
         </div>
       </div>
       <div class="row" style="margin-bottom:10px;flex-wrap:wrap">
         <div style="width:120px">
-          <label style="margin:0 0 2px;font-size:11px">Max acc / proxy</label>
+          <label>Tối đa tài khoản mỗi proxy</label>
           <input id="inp-import-maxpx" type="number" min="1" max="10" value="3" />
         </div>
         <div style="width:140px">
-          <label style="margin:0 0 2px;font-size:11px">Nước ưu tiên</label>
+          <label>Nước ưu tiên</label>
           <select id="sel-import-country">
-            <option value="US">Ưu tiên US</option>
-            <option value="CA">Ưu tiên CA</option>
+            <option value="US">Ưu tiên Mỹ</option>
+            <option value="CA">Ưu tiên Canada</option>
             <option value="">Tự động</option>
           </select>
         </div>
         <div style="width:110px">
-          <label style="margin:0 0 2px;font-size:11px">Luồng song song</label>
+          <label>Số chạy cùng lúc</label>
           <input id="inp-import-conc" type="number" min="1" max="6" value="3" />
         </div>
-        <label style="display:flex;align-items:center;gap:6px;margin:14px 4px 0;color:var(--text);cursor:pointer">
-          <input id="chk-import-headless" type="checkbox" checked class="chk-inline" /> Headless
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input id="chk-import-headless" type="checkbox" checked class="chk-inline" /> Chạy ngầm
         </label>
-        <label style="display:flex;align-items:center;gap:6px;margin:14px 4px 0;color:var(--text);cursor:pointer">
-          <input id="chk-import-openmanual" type="checkbox" class="chk-inline" /> Mở cửa sổ nếu cần tay
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input id="chk-import-openmanual" type="checkbox" class="chk-inline" /> Mở cửa sổ khi cần tự tay xác minh
         </label>
-        <button class="btn btn-primary" id="btn-start-import" style="margin-top:14px">🚀 Bắt Đầu Auto-Login</button>
+        <button class="btn btn-primary" id="btn-start-import">Bắt đầu nhập</button>
       </div>
-      <div id="import-summary-line" class="stat-sub" style="margin-bottom:6px">Chưa có tác vụ auto-login.</div>
+      <div id="import-summary-line" class="stat-sub" style="margin-bottom:6px">Chưa có lượt nhập nào.</div>
       <div class="table-wrap" style="max-height:240px">
         <table class="acc-table">
           <thead>
             <tr>
               <th style="width:36px">#</th>
-              <th>Email / Alias</th>
+              <th>Tài khoản</th>
               <th>Loại</th>
-              <th>Proxy gắn</th>
-              <th>Exit IP</th>
+              <th>Proxy</th>
+              <th>Địa chỉ IP</th>
               <th>Trạng thái</th>
               <th>Ghi chú</th>
             </tr>
           </thead>
           <tbody id="import-progress-tbody">
-            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:14px">Chưa chạy lô nào.</td></tr>
+            <tr><td colspan="7" style="text-align:center">Chưa có lượt nhập nào.</td></tr>
           </tbody>
         </table>
       </div>
@@ -216,14 +185,14 @@
       <div class="filter-bar">
         <div class="filter-pills" id="filter-pills">
           <button class="f-pill active" data-filter="all">Tất cả</button>
-          <button class="f-pill" data-filter="ready">Active Ready</button>
+          <button class="f-pill" data-filter="ready">Sẵn sàng</button>
           <button class="f-pill" data-filter="busy">Đang chạy</button>
-          <button class="f-pill" data-filter="cooldown">Cooldown / Nghỉ</button>
-          <button class="f-pill" data-filter="manual">Manual / Lỗi</button>
-          <button class="f-pill" data-filter="has_cookie">Có Cookie</button>
+          <button class="f-pill" data-filter="cooldown">Đang nghỉ</button>
+          <button class="f-pill" data-filter="manual">Cần xử lý tay</button>
+          <button class="f-pill" data-filter="has_cookie">Có cookie</button>
         </div>
         <div class="row" style="flex-wrap:nowrap">
-          <input id="inp-search" placeholder="Tìm email, alias, IP, notes..." style="width:240px" />
+          <input id="inp-search" placeholder="Tìm email, tên, IP, ghi chú" style="width:240px" />
           <select id="sel-country" style="width:120px">
             <option value="">Tất cả nước</option>
           </select>
@@ -232,18 +201,18 @@
 
       <div class="bulk-bar">
         <div class="row">
-          <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--text);cursor:pointer">
-            <input id="chk-select-all" type="checkbox" class="chk-inline" /> Chọn tất cả đang lọc
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+            <input id="chk-select-all" type="checkbox" class="chk-inline" /> Chọn tất cả đang hiện
           </label>
           <span id="sel-count" class="chip">0 đã chọn</span>
         </div>
         <div class="row">
-          <button class="btn" id="btn-bulk-enable">✅ Bật Ready</button>
-          <button class="btn" id="btn-bulk-disable">⏸ Tạm tắt</button>
-          <button class="btn" id="btn-bulk-clear-cd">♻ Xóa Cooldown</button>
-          <button class="btn" id="btn-bulk-export">📤 Export Team Pack</button>
-          <button class="btn" id="btn-bulk-copy-ip">📋 Copy IP/Status</button>
-          <button class="btn btn-danger" id="btn-bulk-delete">🗑 Xóa</button>
+          <button class="btn" id="btn-bulk-enable">Bật</button>
+          <button class="btn" id="btn-bulk-disable">Tạm tắt</button>
+          <button class="btn" id="btn-bulk-clear-cd">Bỏ nghỉ</button>
+          <button class="btn" id="btn-bulk-export">Xuất gói Muse4AI</button>
+          <button class="btn" id="btn-bulk-copy-ip">Chép IP và trạng thái</button>
+          <button class="btn btn-danger" id="btn-bulk-delete">Xoá</button>
         </div>
       </div>
 
@@ -252,18 +221,18 @@
           <thead>
             <tr>
               <th style="width:32px"></th>
-              <th>Alias / Email</th>
+              <th>Tài khoản</th>
               <th>Nguồn</th>
               <th>Trạng thái</th>
-              <th>IP / Quốc gia / Cổng</th>
+              <th>IP / nước / cổng</th>
               <th>Cookie</th>
-              <th>Jobs / Fail</th>
+              <th>Lượt hôm nay / lỗi</th>
               <th>Ghi chú</th>
               <th style="width:190px">Thao tác</th>
             </tr>
           </thead>
           <tbody id="acc-tbody">
-            <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px">Đang tải danh sách tài khoản...</td></tr>
+            <tr><td colspan="9" style="text-align:center">Đang tải danh sách…</td></tr>
           </tbody>
         </table>
       </div>
@@ -272,8 +241,10 @@
   </main>
 
   <div class="toast" id="toast"></div>
-  <script src="/theme.js" defer></script>
-  <script src="/store-link.js" defer></script>
-  <script src="/accounts.js"></script>
+  <script src="/i18n-dict.js" defer></script>
+  <script src="/i18n.js" defer></script>
+  <script src="/shell.js" defer></script>
+  <script src="/update-chip.js" defer></script>
+  <script src="/accounts.js" defer></script>
 </body>
 </html>

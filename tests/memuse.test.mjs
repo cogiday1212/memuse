@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 import { createMeMuseApp, homeIdOf, MEMUSE_VERSION } from "../server.mjs";
+import { autostartArgs, autostartScript } from "../src/autostart.mjs";
 import { AppUpdater, compareVersions, readRelease } from "../src/updater.mjs";
 import { redactSecrets } from "../src/db.mjs";
 import { rankMusePoolQuant, analyzeQuantSeries } from "../src/quant-risk.mjs";
@@ -380,11 +381,10 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     const pub = path.join(PUBLIC_ROOT, "public");
     assert.ok(fs.readFileSync(path.join(pub, "studio.html"), "utf8").includes(storeUrl));
     assert.ok(fs.readFileSync(path.join(pub, "import.html"), "utf8").includes(storeUrl));
-    assert.ok(fs.readFileSync(path.join(pub, "store-link.js"), "utf8").includes(storeUrl));
     for (const page of ["index.html", "accounts.html", "api-agent.html", "guide.html"]) {
       const html = fs.readFileSync(path.join(pub, page), "utf8");
-      assert.ok(html.includes("/store-link.js"), `${page} must load store-link.js`);
-      assert.match(html, /class="topbar"[\s\S]*class="brand"/, `${page} needs the top-left brand block the link is added to`);
+      assert.ok(html.includes(storeUrl), `${page} must link to the store`);
+      assert.match(html, /<aside class="side">[\s\S]*side-store[\s\S]*<\/aside>/, `${page} needs the shared sidebar`);
     }
   });
 
@@ -534,7 +534,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     const htmlRes = await fetch(`${base}/accounts`);
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
-    assert.match(html, /AccountSafetyGovernor/);
+    assert.match(html, /id="gov-max-global"/);
 
     const jsRes = await fetch(`${base}/accounts.js`);
     assert.equal(jsRes.status, 200);
@@ -598,7 +598,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
   await t.test("21. API & Agent Setup Page (/api-agent), /api/agent-setup/* & token lifecycle", async () => {
     const htmlRes = await fetch(`${base}/api-agent`);
     assert.equal(htmlRes.status, 200);
-    assert.match(await htmlRes.text(), /Phạm Vi Truy Cập/);
+    assert.match(await htmlRes.text(), /id="card-mode-lan"/);
 
     const jsRes = await fetch(`${base}/api-agent.js`);
     assert.equal(jsRes.status, 200);
@@ -942,7 +942,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     }
   });
 
-  await t.test("27. Four languages: every text on Studio and Accounts has English, Chinese and Japanese", async () => {
+  await t.test("27. Four languages: every text on the pages has English, Chinese and Japanese", async () => {
     const pub = path.join(PUBLIC_ROOT, "public");
     const read = (f) => fs.readFileSync(path.join(pub, f), "utf8");
     const TICK = String.fromCharCode(96);
@@ -977,14 +977,20 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       }
     }
     const decode = (x) => x.replace(/&#10;/g, "\n").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
-    for (const f of ["studio.html", "import.html"]) {
+    const studioKeys = new Set(keys);
+    // The advanced pages are translated as they render (data-i18n-auto), so their scripts hold plain Vietnamese.
+    const VIET = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹàáãâèéêìíòóôõùúýĩũ]/i;
+    for (const f of ["app.js", "accounts.js", "api-agent.js", "guide.js"]) {
+      for (const m of read(f).matchAll(/"(?:[^"\\\n<>`$]|\\.)*"/g)) if (VIET.test(m[0])) add(JSON.parse(m[0]));
+    }
+    for (const f of ["studio.html", "import.html", "index.html", "accounts.html", "api-agent.html", "guide.html"]) {
       let html = read(f);
-      const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
-      const own = scripts.findIndex((x) => /^\/(studio|import)\.js$/.test(x));
+      const scripts = [...html.matchAll(/<script (?:type="module" )?src="([^"]+)"/g)].map((m) => m[1]);
+      const own = scripts.findIndex((x) => /^\/(studio|import|app|accounts|api-agent|guide)\.js$/.test(x));
       assert.ok(scripts.includes("/i18n-dict.js") && scripts.indexOf("/i18n-dict.js") < scripts.indexOf("/i18n.js") && scripts.indexOf("/i18n.js") < own, `${f} loads the dictionary and i18n.js before its own script`);
       const block = /<(\w+)[^>]*\sdata-i18n-html[^>]*>([\s\S]*?)<\/\1>/g;
       for (const m of html.matchAll(block)) add(m[2].trim().replace(/\s+/g, " "));
-      html = html.replace(block, "").replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, "").replace(/<code>[\s\S]*?<\/code>/g, "").replace(/(<textarea[^>]*>)[\s\S]*?(<\/textarea>)/g, "$1$2");
+      html = html.replace(block, "").replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, "").replace(/<code>[\s\S]*?<\/code>/g, "<x>").replace(/(<textarea[^>]*>)[\s\S]*?(<\/textarea>)/g, "$1$2");
       for (const m of html.matchAll(/<title>([^<]+)<\/title>/g)) add(decode(m[1].trim()));
       for (const m of html.matchAll(/>([^<>]+)</g)) add(decode(m[1].trim()));
       for (const m of html.matchAll(/\s(?:placeholder|title|aria-label)="([^"]+)"/g)) add(decode(m[1]));
@@ -1006,7 +1012,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     const slots = (x) => [...new Set([...String(x).matchAll(/\{(\d+)(?:#[^}]*)?\}/g)].map((m) => m[1]))].sort().join(",");
     const problems = [];
     for (const key of [...keys, ...dict.patterns]) {
-      if (same.has(key)) continue;
+      if (same.has(key) || !(VIET.test(key) || Object.hasOwn(dict.en, key) || studioKeys.has(key))) continue;
       for (const lang of ["en", "zh", "ja"]) {
         const value = Object.hasOwn(dict[lang], key) ? dict[lang][key] : "";
         if (!value) problems.push(`${lang} has no text for ${JSON.stringify(key)}`);
@@ -1032,7 +1038,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     assert.equal(en.tx("Mỗi tài khoản một proxy: dòng proxy 2 không đọc được."), "One proxy per account: proxy line 2 could not be read.");
     assert.match(load("zh").tx("Quá tải proxy: có 9 acc nhưng chỉ 1 proxy tĩnh (giới hạn tối đa 3 acc/proxy = 3 slot). Hãy dán thêm proxy hoặc tăng giới hạn."), /^代理不足：有 9 个账号，但只有 1 个静态代理/);
     // Those sentences still exist in the server exactly as the dictionary expects them.
-    const bridge = fs.readFileSync(path.join(PUBLIC_ROOT, "src", "kameleo-bridge.mjs"), "utf8");
+    const bridge = [path.join(PUBLIC_ROOT, "src", "kameleo-bridge.mjs"), ...["app.js", "accounts.js", "api-agent.js", "guide.js"].map((f) => path.join(pub, f))].map((f) => fs.readFileSync(f, "utf8")).join("\n").replaceAll("\\n", "\n");
     for (const key of dict.patterns) {
       const fixed = key.split(/\{\d+\}/).filter((part) => part.length > 3);
       assert.ok(fixed.every((part) => bridge.includes(part)), `server still writes: ${key}`);
@@ -1055,5 +1061,77 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       ["two@example.com", "Pw-2!", "JBSWY3DPEHPK3PXP"],
       ["three@example.com", "Pw-3!", ""],
     ]);
+  });
+
+  await t.test("29. Muse4AI takes over only when the owner turned it on", async () => {
+    const muse4ai = http.createServer((req, res) => {
+      hits.push(`${req.method} ${req.url}`);
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify(req.url === "/v1/health" ? { ok: true } : { jobs: [{ id: "m4-1", status: "queued" }] }));
+    });
+    const hits = [];
+    await new Promise((resolve) => muse4ai.listen(0, "127.0.0.1", resolve));
+    const before = app.db.getSetting("muse4ai", {});
+    const send = () => fetch(`${base}/v1/jobs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "video", prompt: "x", request_id: `fb-${hits.length}` }) });
+    const setting = (value) => fetch(`${base}/api/settings`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ muse4aiFallback: value }) });
+    const saved = process.env.MEMUSE_MUSE4AI_URL;
+    delete process.env.MEMUSE_MUSE4AI_URL;
+    app.gateway._pickLocalReadyAccount = () => null;
+    try {
+      app.db.setSetting("muse4ai", { baseUrl: `http://127.0.0.1:${muse4ai.address().port}`, apiKey: "msk_test" });
+      const off = await send();
+      assert.equal(off.ok, false);
+      assert.match(JSON.stringify(await off.json()), /Chưa có tài khoản Muse/);
+      await assert.rejects(app.gateway.generateMedia({ kind: "image", prompt: "x", wait: false }), /Chưa có tài khoản Muse/);
+      await app.gateway.runChat({ messages: [{ role: "user", content: "x" }] });
+      assert.deepEqual(hits, [], "nothing reaches Muse4AI while it is off");
+      assert.equal((await setting("yes")).status, 400);
+      assert.equal((await setting(true)).status, 200);
+      assert.equal((await (await send()).json()).engine, "muse4ai-bridge");
+      assert.ok(hits.includes("POST /v1/jobs"));
+    } finally {
+      delete app.gateway._pickLocalReadyAccount;
+      if (saved !== undefined) process.env.MEMUSE_MUSE4AI_URL = saved;
+      app.db.setSetting("muse4ai", before);
+      app.db.setSetting("muse4aiFallback", false);
+      muse4ai.closeAllConnections();
+      await new Promise((resolve) => muse4ai.close(resolve));
+    }
+  });
+
+  await t.test("30. Start with Windows: options kept, script quoting, and not offered outside MeMuse.exe", async () => {
+    assert.deepEqual(autostartArgs(["--port", "47900", "--no-open", "--lan", "--home=D:\\Me Muse", "--install"]), ["--port", "47900", "--lan", "--home=D:\\Me Muse", "--background"]);
+    assert.equal(autostartScript("C:\\Me Muse\\MeMuse.exe", ["--background"]), 'CreateObject("WScript.Shell").Run """C:\\Me Muse\\MeMuse.exe"" ""--background""", 0, False\r\n');
+    const st = await (await fetch(`${base}/api/app/autostart`)).json();
+    assert.deepEqual([st.supported, st.enabled], [false, false]);
+    assert.equal((await fetch(`${base}/api/app/autostart`, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"enabled":true}' })).status, 501);
+  });
+
+  await t.test("31. Kameleo: a profile it lost (404) is made again with the same account, and stopping the old id stops the new one", async () => {
+    const k = app.kameleo;
+    const id = "lost-profile";
+    const now = app.db.now();
+    app.db.db.prepare("INSERT INTO kameleo_profiles (id, kameleo_profile_id, alias, country, proxy_key, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run("kp-404", id, "lost-acc", "US", "vpn:direct", "ready", now, now);
+    const calls = [];
+    k._kFetch = async (url, opts = {}) => {
+      calls.push(`${opts.method || "GET"} ${url}`);
+      if (url === "/profiles/new") return { ok: true, status: 200, data: { id: "fresh-profile" } };
+      if (url.includes(id)) return { ok: false, status: 404, data: null };
+      return { ok: true, status: 200, data: { id: "fresh-profile", name: "memuse_lost-acc", tags: ["memuse"] } };
+    };
+    k._pickFingerprint = async () => ({ id: "fp" });
+    try {
+      const [a, b] = await Promise.all([k._startProfileInternal(id), k._startProfileInternal(id)]);
+      assert.equal(a.kameleoProfileId, "fresh-profile");
+      assert.match(b.wsEndpoint, /fresh-profile$/);
+      assert.equal(calls.filter((c) => c === "POST /profiles/new").length, 1, "two callers, one new profile");
+      assert.equal(app.db.db.prepare("SELECT kameleo_profile_id AS v FROM kameleo_profiles WHERE id = 'kp-404'").get().v, "fresh-profile");
+      await k._stopProfileInternal(id);
+      assert.ok(calls.includes("POST /profiles/fresh-profile/stop"));
+    } finally {
+      delete k._kFetch;
+      delete k._pickFingerprint;
+      app.db.db.prepare("DELETE FROM kameleo_profiles WHERE id = 'kp-404'").run();
+    }
   });
 });

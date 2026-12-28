@@ -623,6 +623,7 @@ export class KameleoBridge {
     };
     this._uiAuthFails = new Map();
     this._busyKameleoIds = new Set();
+    this._replacedKameleoIds = new Map();
     this._activeStarts = 0;
     this._maxConcurrentStarts = 3;
     this._startWaiters = [];
@@ -1260,6 +1261,113 @@ export class KameleoBridge {
     return pool[0];
   }
 
+  /** Kameleo lost this profile (404, e.g. after a reinstall): make a new one with the same account, country and proxy. */
+  async _recreateKameleoProfileOn404(oldProfileId) {
+    if (this._replacedKameleoIds.has(oldProfileId)) return this._replacedKameleoIds.get(oldProfileId); // already done for an earlier caller
+    if (!this._recreateLocks) this._recreateLocks = new Map();
+    if (this._recreateLocks.has(oldProfileId)) {
+      return this._recreateLocks.get(oldProfileId);
+    }
+    const p = (async () => {
+      const row = this.memuseDb.db
+        .prepare("SELECT * FROM kameleo_profiles WHERE kameleo_profile_id = ? LIMIT 1")
+        .get(oldProfileId);
+      if (!row) return null;
+
+      const checkExisting = await this._kFetch(`/profiles/${encodeURIComponent(row.kameleo_profile_id)}`, {
+        timeoutMs: 5000,
+      }).catch(() => ({ ok: false }));
+      if (checkExisting.ok && checkExisting.data?.id) {
+        return checkExisting.data.id;
+      }
+
+      const targetCountry = String(row.country || "US").trim().toUpperCase() || "US";
+      const sessionTag = String(row.session_tag || sanitizeSessionTag(row.alias))
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+
+      let proxySpec = { value: "none" };
+      if (row.proxy_key && row.proxy_key !== "vpn:direct") {
+        const pRow = this.memuseDb.db
+          .prepare("SELECT * FROM country_proxies WHERE key = ?")
+          .get(row.proxy_key);
+        if (pRow && pRow.scheme === "socks5") {
+          proxySpec = {
+            value: "socks5",
+            extra: {
+              host: pRow.host,
+              port: Number(pRow.port),
+              ...(pRow.username ? { username: pRow.username, password: pRow.password || "" } : {}),
+            },
+          };
+        } else {
+          const tun = await this.proxyPool.ensureLocalTunnel(row.proxy_key, {
+            sessionTag,
+            countrySuffix: targetCountry,
+          });
+          proxySpec = { value: "http", extra: { host: "127.0.0.1", port: tun.localPort } };
+        }
+      }
+
+      const { timezone, language } = localeForCountry(targetCountry);
+      const fp = await this._pickFingerprint(targetCountry);
+      const payloadBase = {
+        fingerprintId: fp.id,
+        name: `${MEMUSE_PREFIX}${row.alias}`,
+        tags: [MEMUSE_TAG, "muse_studio", `country_${targetCountry}`, `sess_${sessionTag}`],
+        canvas: "intelligent",
+        webgl: "off",
+        webglMeta: { value: "automatic" },
+        audio: "off",
+        language,
+        startPage: "about:blank",
+        proxy: proxySpec,
+      };
+
+      let created = await this._kFetch("/profiles/new", {
+        method: "POST",
+        body: { ...payloadBase, timezone: { value: "manual", extra: timezone } },
+        timeoutMs: 12000,
+      });
+      if (!created.ok) {
+        created = await this._kFetch("/profiles/new", {
+          method: "POST",
+          body: { ...payloadBase, timezone },
+          timeoutMs: 12000,
+        });
+      }
+      if (!created.ok || !created.data?.id) {
+        throw new Error(`Recreate 404 profile failed (${created.status})`);
+      }
+
+      const newKid = created.data.id;
+      this._replacedKameleoIds.set(oldProfileId, newKid); // callers that still hold the old id can stop the new one
+      const kernelId = created.data.browser?.product
+        ? `${created.data.browser.product}-${created.data.browser.major || ""}`
+        : "chroma-portable-default";
+      this.memuseDb.db
+        .prepare("UPDATE kameleo_profiles SET kameleo_profile_id = ?, kernel_id = ?, updated_at = ? WHERE id = ?")
+        .run(newKid, kernelId, this.memuseDb.now(), row.id);
+
+      if (this._busyKameleoIds.has(oldProfileId)) {
+        this._busyKameleoIds.delete(oldProfileId);
+        this._busyKameleoIds.add(newKid);
+      }
+      this.memuseDb.log(
+        "kameleo",
+        "profile.rehydrated_404",
+        `${row.alias}: recreated ${oldProfileId} -> ${newKid} (${targetCountry} ${row.proxy_key})`
+      );
+      return newKid;
+    })();
+    this._recreateLocks.set(oldProfileId, p);
+    try {
+      return await p;
+    } finally {
+      this._recreateLocks.delete(oldProfileId);
+    }
+  }
+
   async _startProfileInternal(kameleoProfileId, { headless = true, extraArgs = [] } = {}) {
     if (String(kameleoProfileId || "").startsWith("native:")) {
       const row = this.memuseDb.db
@@ -1306,13 +1414,25 @@ export class KameleoBridge {
       ...(headless ? ["--headless=new"] : []),
       ...extraArgs,
     ]);
-    const stRes = await this._staggered(() =>
-      this._kFetch(`/profiles/${encodeURIComponent(kameleoProfileId)}/start`, {
-        method: "POST",
-        body: { arguments: args },
-        timeoutMs: 30000,
-      })
-    );
+    const start = () =>
+      this._staggered(() =>
+        this._kFetch(`/profiles/${encodeURIComponent(kameleoProfileId)}/start`, {
+          method: "POST",
+          body: { arguments: args },
+          timeoutMs: 30000,
+        })
+      );
+    let stRes = await start();
+    if (stRes.status === 404) {
+      const healedId = await this._recreateKameleoProfileOn404(kameleoProfileId).catch((err) => {
+        this.memuseDb.log("kameleo", "profile.recreate_failed", `${kameleoProfileId}: ${err.message || err}`, "error");
+        return null;
+      });
+      if (healedId) {
+        kameleoProfileId = healedId;
+        stRes = await start();
+      }
+    }
     if (!stRes.ok && stRes.status !== 409) {
       throw new Error(`Không mở được Kameleo profile ${kameleoProfileId} (${stRes.status})`);
     }
@@ -1324,6 +1444,7 @@ export class KameleoBridge {
     if (String(kameleoProfileId || "").startsWith("native:")) {
       return this.nativeBrowser.stopProfile(kameleoProfileId);
     }
+    kameleoProfileId = this._replacedKameleoIds.get(kameleoProfileId) || kameleoProfileId;
     // Safety check: ONLY stop if it's a MeMuse-tagged profile!
     const info = await this._kFetch(`/profiles/${encodeURIComponent(kameleoProfileId)}`, {
       timeoutMs: 5000,

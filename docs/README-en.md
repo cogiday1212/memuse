@@ -6,7 +6,7 @@ MeMuse is a free, open-source Windows app. It runs a Muse studio on your own PC 
 
 > MeMuse is an independent project and is **not affiliated with Meta or Muse**. It works on your own Muse account; following Muse's terms is your responsibility. MeMuse does not raise quotas and does not get around Muse's verification steps: when Muse asks for verification, MeMuse stops and tells you.
 
-The Studio and Accounts pages are available in Vietnamese, English, Chinese and Japanese. The advanced pages (Settings, API & Agent, Guide) are in Vietnamese only. The [Vietnamese README](../README.md) is the full reference; this page covers everyday use.
+Every page is available in Vietnamese, English, Chinese and Japanese. The [Vietnamese README](../README.md) is the full reference; this page covers everyday use.
 
 ## 1. Download
 
@@ -44,6 +44,7 @@ certutil -hashfile MeMuse-<version>-Setup-win-x64.exe SHA256
 - A **black window** shows the address and the data folder. That window is MeMuse: keep it open while you work. Closing it stops MeMuse and the browsers it opened.
 - Your browser opens `http://127.0.0.1:47899`. The first time you land on the **Accounts** page; once an account is signed in, MeMuse opens **Studio**.
 - **Language:** use the selector under the Light / Dark switch at the bottom of the left sidebar. The choice is remembered by your browser.
+- **Start with Windows (optional):** turn it on in **Settings › Overview**. MeMuse then runs in the background without a window and restarts itself after a crash. Stop it with `MeMuse.exe --stop`.
 - Only this PC can reach MeMuse. To share it with other PCs, see section 6.
 
 ## 3. Sign in to Muse
@@ -166,7 +167,7 @@ No key is needed on the same PC. The agent guide is in [`skill/memuse`](../skill
 
 - The `data` folder holds **passwords and cookies in plain form**. Anyone who can read it can use your accounts: do not send it to anyone. The failed-account `.txt` report also contains the lines you pasted.
 - MeMuse connects to Muse, to `api.github.com` (to look for a new version), to the proxies you entered, and to an account's mailbox when a sign-in code is needed. No MeMuse server receives your data.
-- **If Muse4AI is installed on the same PC:** when MeMuse has no ready account and Muse4AI is open, a job is passed to Muse4AI and runs on its account. To avoid that, sign in at least one account in MeMuse, or set the environment variable `MEMUSE_MUSE4AI_URL=http://127.0.0.1:1` before starting.
+- **If Muse4AI is installed on the same PC:** by default MeMuse sends nothing to it and does not look for its key. To let Muse4AI run jobs when MeMuse has no ready account, turn on **Use Muse4AI when MeMuse has no ready account** in **Settings › Overview**; those jobs use Muse4AI's accounts. Either way MeMuse reads (never writes) Muse4AI's local database to display its accounts.
 - **Uninstall the Setup build:** Settings › Apps › Installed apps › **MeMuse** › Uninstall. Your data is kept unless you type `XOA` when asked. **Portable:** delete the folder.
 
 ## 9. Troubleshooting

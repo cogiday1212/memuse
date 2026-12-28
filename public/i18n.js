@@ -41,7 +41,7 @@
       const m = p.re.exec(text);
       if (!m) continue;
       const vars = {};
-      p.order.forEach((k, i) => { vars[k] = m[i + 1] ?? ""; });
+      p.order.forEach((k, i) => { const v = m[i + 1] ?? ""; vars[k] = t(v); });
       return fill(dict[p.key], vars);
     }
     return null;
@@ -81,6 +81,35 @@
     if (has(document.title)) document.title = dict[document.title];
   }
 
+  /** Trang có <html data-i18n-auto>: chữ do script chèn vào sau cũng được dịch, không cần gọi tx() ở từng chỗ. */
+  const VIET = /[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/i;
+  function watch() {
+    if (lang === "vi" || !document.documentElement.hasAttribute("data-i18n-auto")) return;
+    const text = (node) => {
+      const parent = node.parentElement;
+      if (!parent || /^(SCRIPT|STYLE|TEXTAREA|CODE)$/.test(parent.tagName)) return;
+      const src = node.nodeValue.trim();
+      if (!src || (!has(src) && !VIET.test(src))) return;
+      const out = t(src);
+      if (out !== src) node.nodeValue = node.nodeValue.replace(src, () => out);
+    };
+    const walk = (root) => {
+      if (root.nodeType === Node.TEXT_NODE) return text(root);
+      if (root.nodeType !== Node.ELEMENT_NODE) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (w.nextNode()) nodes.push(w.currentNode);
+      nodes.forEach(text);
+    };
+    walk(document.body);
+    new MutationObserver((list) => {
+      for (const m of list) {
+        if (m.type === "characterData") text(m.target);
+        else m.addedNodes.forEach(walk);
+      }
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  }
+
   function addSwitcher() {
     const side = document.querySelector(".side");
     if (!side || side.querySelector(".side-lang")) return;
@@ -106,7 +135,7 @@
   window.tx = t;
   window.Tx = T;
   window.i18n = { lang, locale: LOCALES[lang], langs: LANGS, apply };
-  const start = () => { apply(); addSwitcher(); };
+  const start = () => { apply(); addSwitcher(); watch(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();

@@ -19,7 +19,7 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 **Tiếng Việt** · [English](docs/README-en.md) · [简体中文](docs/README-zh.md) · [日本語](docs/README-ja.md)
 
 ![license MIT](https://img.shields.io/badge/license-MIT-2D664D?style=flat-square)
-![version 1.9.0](https://img.shields.io/badge/version-1.9.0-B4762B?style=flat-square)
+![version 1.10.0](https://img.shields.io/badge/version-1.10.0-B4762B?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 ![0 npm dependencies](https://img.shields.io/badge/npm%20dependencies-0-5F5A52?style=flat-square)
 
@@ -27,7 +27,7 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 
 > MeMuse là dự án độc lập, **không liên kết với Meta hay Muse**. Nó làm việc trên tài khoản Muse của chính bạn; tuân theo điều khoản của Muse là trách nhiệm của bạn. MeMuse không tăng hạn mức và không vượt bước xác minh của Muse: gặp yêu cầu xác minh thì nó dừng và báo cho bạn.
 
-**Bốn ngôn ngữ.** Trang Studio và trang Tài khoản có tiếng Việt, English, 简体中文 và 日本語: chọn ở ô ngôn ngữ cuối thanh bên trái. Hướng dẫn bằng ba tiếng kia: [English](docs/README-en.md), [简体中文](docs/README-zh.md), [日本語](docs/README-ja.md). Các trang nâng cao (Cài đặt, API & Agent, Hướng dẫn) hiện chỉ có tiếng Việt.
+**Bốn ngôn ngữ.** Mọi trang có tiếng Việt, English, 简体中文 và 日本語: chọn ở ô ngôn ngữ cuối thanh bên trái. Hướng dẫn bằng ba tiếng kia: [English](docs/README-en.md), [简体中文](docs/README-zh.md), [日本語](docs/README-ja.md).
 
 ## Mục lục
 
@@ -49,22 +49,22 @@ Vào trang [Releases](https://github.com/cogiday1212/memuse/releases/latest). C�
 
 | Bản | File | Hợp với |
 | --- | --- | --- |
-| **Cài đặt** | `MeMuse-1.9.0-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
-| **Portable** | `MeMuse-1.9.0-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
+| **Cài đặt** | `MeMuse-1.10.0-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
+| **Portable** | `MeMuse-1.10.0-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
 
 Máy cần **Windows 10 / 11 (64-bit)** và **Google Chrome, Microsoft Edge hoặc Brave** (Edge có sẵn trên Windows). Không cần cài Node.js hay bất cứ thứ gì khác.
 
 Muốn chắc file tải về còn nguyên vẹn, so mã SHA-256 với file `.sha256.txt` cùng tên trên trang Releases:
 
 ```bat
-certutil -hashfile MeMuse-1.9.0-Setup-win-x64.exe SHA256
+certutil -hashfile MeMuse-1.10.0-Setup-win-x64.exe SHA256
 ```
 
 ## 2. Cài đặt và mở lần đầu
 
 **Bản cài đặt**
 
-1. Bấm đúp `MeMuse-1.9.0-Setup-win-x64.exe`.
+1. Bấm đúp `MeMuse-1.10.0-Setup-win-x64.exe`.
 2. File chưa ký số nên Windows hiện cảnh báo SmartScreen. Bấm **More info**, rồi **Run anyway**.
 3. Một cửa sổ đen hiện ra, ghi rõ sẽ cài vào đâu. Nhấn **Enter** để cài (đóng cửa sổ nếu muốn huỷ).
 4. Cài xong, MeMuse tự mở. Lần sau mở bằng shortcut **MeMuse** trên Desktop.
@@ -81,9 +81,13 @@ certutil -hashfile MeMuse-1.9.0-Setup-win-x64.exe SHA256
 - **Đổi ngôn ngữ:** ô chọn nằm cuối thanh bên trái, ngay dưới nút Sáng / Tối. Có tiếng Việt, English, 简体中文, 日本語; trình duyệt nhớ lựa chọn của bạn. Câu nào chưa có bản dịch (ví dụ vài ghi chú do máy chủ viết) thì hiện tiếng Việt.
 - Chỉ máy này truy cập được. Muốn máy khác dùng chung, xem [mục 7](#7-dùng-chung-trong-mạng-lan).
 
+**Tự mở cùng Windows (tuỳ chọn).** Vào **Cài đặt** › **Tổng quan**, bật **Tự mở cùng Windows**. Từ lần đăng nhập Windows sau, MeMuse chạy ngầm, không có cửa sổ đen, và tự mở lại nếu gặp sự cố (nhật ký ở `logs\background.log` trong thư mục dữ liệu). Muốn tắt bản chạy ngầm: `MeMuse.exe --stop`. Nếu bạn mở MeMuse bằng cổng khác hoặc `--lan` rồi mới bật, các tuỳ chọn đó được giữ. Mặc định tính năng này tắt.
+
 ## 3. Đăng nhập tài khoản Muse
 
 Mọi việc về tài khoản nằm ở trang **Tài khoản** (thanh bên trái của Studio, hoặc `http://127.0.0.1:47899/import.html`).
+
+**Trình duyệt nào?** MeMuse dùng Chrome, Edge hoặc Brave có sẵn trên máy; không cần cài thêm gì. Mỗi tài khoản có hồ sơ trình duyệt riêng, tách khỏi trình duyệt bạn dùng hằng ngày. Kameleo chỉ là tuỳ chọn cho ai đã có. Muốn dùng một trình duyệt nhân Chromium khác, điền đường dẫn ở **Cài đặt › Đăng nhập** (chưa thử với trình duyệt nào ngoài ba loại trên).
 
 ### 3.1. Một tài khoản
 
@@ -276,6 +280,9 @@ Tuỳ chọn khi mở bằng dòng lệnh hoặc sửa shortcut:
 | `MeMuse.exe --no-open` | Không tự mở trình duyệt |
 | `MeMuse.exe --portable` | Lưu dữ liệu cạnh file exe (giống có file `MeMuse.portable`) |
 | `MeMuse.exe --home D:\MeMuse` | Chọn thư mục dữ liệu |
+| `MeMuse.exe --background` | Chạy ngầm, không có cửa sổ, tự mở lại nếu gặp sự cố |
+| `MeMuse.exe --stop` | Tắt MeMuse đang chạy, kể cả bản chạy ngầm |
+| `MeMuse.exe --autostart on` / `off` | Bật / tắt tự mở ngầm cùng Windows |
 | `MeMuse.exe --install` / `--uninstall` | Cài vào máy / gỡ khỏi máy |
 
 `ffmpeg` là tuỳ chọn (nén ảnh tham chiếu lớn, trộn âm thanh). MeMuse tìm nó ở `bin\ffmpeg.exe` cạnh thư mục `data`, rồi tới `PATH`.
@@ -286,7 +293,7 @@ Tuỳ chọn khi mở bằng dòng lệnh hoặc sửa shortcut:
 - MeMuse chỉ nghe trên máy bạn trừ khi mở bằng `--lan`. Trang web lạ bị chặn gọi vào MeMuse.
 - Key `mmk_…` chỉ hiện một lần; đĩa chỉ lưu mã băm SHA-256. Việc rủi ro cao do agent gửi tới phải được bạn duyệt bằng PIN ngay trên máy; sai PIN 5 lần thì khoá 5 phút.
 - **MeMuse kết nối tới đâu:** Muse (để đăng nhập và tạo), `api.github.com` (xem có bản mới không, nhiều nhất 30 phút một lần khi bạn mở trang), proxy bạn đã nhập, hộp thư của tài khoản khi cần đọc mã đăng nhập, và Google Fonts cho phông chữ ở trang Cài đặt. Không có máy chủ nào của MeMuse nhận dữ liệu của bạn.
-- **Nếu máy có cài Muse4AI:** MeMuse đọc (không ghi) cơ sở dữ liệu của Muse4AI ở `%APPDATA%\MuseStudio` để hiển thị tài khoản của nó, và tìm key `msk_…` của Muse4AI trong `~/.claude.json`, `~/.codex/config.toml` và `%APPDATA%\Muse4AI\oauth-token.json` để gọi Muse4AI trên chính máy này. **Khi MeMuse chưa có tài khoản nào sẵn sàng mà Muse4AI đang mở, lượt tạo được chuyển sang Muse4AI và chạy trên tài khoản của Muse4AI.** Không muốn vậy thì đăng nhập ít nhất một tài khoản trong MeMuse, hoặc đặt biến môi trường `MEMUSE_MUSE4AI_URL=http://127.0.0.1:1` trước khi mở.
+- **Nếu máy có cài Muse4AI:** mặc định MeMuse không gửi gì sang Muse4AI và không tìm key của nó. Muốn Muse4AI chạy thay khi MeMuse chưa có tài khoản sẵn sàng, bật **Dùng Muse4AI khi MeMuse chưa có tài khoản sẵn sàng** ở **Cài đặt › Tổng quan**. Khi bật, MeMuse tìm key `msk_…` của Muse4AI trong `~/.claude.json`, `~/.codex/config.toml` và `%APPDATA%\Muse4AI\oauth-token.json`, và lượt tạo tốn lượt của tài khoản trong Muse4AI. Dù bật hay tắt, MeMuse vẫn đọc (không ghi) cơ sở dữ liệu của Muse4AI ở `%APPDATA%\MuseStudio` để hiển thị tài khoản.
 - File chưa ký số. Chỉ tải từ trang Releases của repo này và so mã SHA-256. Báo lỗ hổng: xem [SECURITY.md](SECURITY.md).
 
 ## 10. Lỗi thường gặp
@@ -324,9 +331,9 @@ Bước build đóng gói runtime Node cùng toàn bộ app vào một file (Nod
 | `src/kameleo-bridge.mjs` · `src/native-browser-engine.mjs` | Tài khoản và trình duyệt: Chrome / Edge có sẵn qua CDP, hoặc Kameleo nếu bạn đã cài |
 | `src/muse-noise-channel.mjs` | Kênh trao đổi với Muse |
 | `src/request-guard.mjs` · `src/link-dispatch.mjs` | Chặn nguồn lạ, quyền của key, PIN duyệt |
-| `src/updater.mjs` | Kiểm tra bản mới và tự cập nhật |
+| `src/updater.mjs` · `src/autostart.mjs` | Tự cập nhật · tự mở cùng Windows |
 | `src/db.mjs` | SQLite |
-| `public/` | Giao diện (`studio.*` và `import.*` là hai trang chính; `i18n.js` và `i18n-dict.js` là bốn ngôn ngữ) |
+| `public/` | Giao diện (`studio.*` và `import.*` là hai trang chính; `base.css` là màu và thanh bên chung; `i18n.js` và `i18n-dict.js` là bốn ngôn ngữ) |
 | `build/` | Launcher (cài đặt, cài đè, sao lưu) và script build |
 | `tests/` | `npm test` |
 

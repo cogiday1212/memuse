@@ -78,34 +78,34 @@
     const engineName = { kameleo: "Kameleo", "native-cdp": "Chrome / Edge trên máy", native: "Chrome / Edge trên máy" }[k.active_engine];
     $("pill-engine").textContent = engineName ? `Trình duyệt: ${engineName} · ${k.memuse_running ?? 0} đang mở` : "Trình duyệt: chưa thấy Chrome / Edge";
     $("pill-engine").className = "pill " + (engineName ? "ok" : "warn");
-    $("pill-updated").textContent = `Cập nhật: ${new Date().toLocaleTimeString("vi-VN")}`;
+    $("pill-updated").textContent = `Cập nhật: ${new Date().toLocaleTimeString(window.i18n?.locale || "vi-VN")}`;
 
     $("kpi-ready").textContent = `${h.active_usable_now ?? 0} / ${h.total_profiles ?? 0}`;
-    $("kpi-ready-badge").textContent = `Flag Ready: ${h.ready_flag_total ?? 0}`;
-    $("kpi-ready-sub").textContent = `Đang nghỉ/CD: ${h.cooldown_now ?? 0} · Manual/Lỗi: ${h.manual_now ?? 0}`;
+    $("kpi-ready-badge").textContent = `Đã bật: ${h.ready_flag_total ?? 0}`;
+    $("kpi-ready-sub").textContent = `Đang nghỉ: ${h.cooldown_now ?? 0} · Cần xử lý tay: ${h.manual_now ?? 0}`;
 
     $("kpi-active").textContent = `${g.active_running ?? 0} / ${g.max_global_concurrent ?? 0}`;
-    $("kpi-cap-badge").textContent = `Queue: ${g.waiting_queue_depth ?? 0}/${g.max_queue_depth ?? 0}`;
+    $("kpi-cap-badge").textContent = `Hàng chờ: ${g.waiting_queue_depth ?? 0}/${g.max_queue_depth ?? 0}`;
     $("kpi-cap-badge").className = "chip " + ((g.active_running ?? 0) > 0 ? "busy" : "ok");
-    $("kpi-active-sub").textContent = `Slot trống: ${g.available_slots ?? 0} · Nghỉ sau job: ${g.resting_accounts ?? 0} · Cap giờ: ${g.hourly_soft_capped_accounts ?? 0}`;
+    $("kpi-active-sub").textContent = `Chỗ trống: ${g.available_slots ?? 0} · Đang nghỉ: ${g.resting_accounts ?? 0} · Đủ hạn mức giờ: ${g.hourly_soft_capped_accounts ?? 0}`;
 
     const dupActiveCount = (h.duplicate_active_ips || []).length;
     const dupAllCount = (h.duplicate_all_ips || []).length;
-    $("kpi-ips").textContent = `${h.unique_active_ips ?? 0} IP unique`;
-    $("kpi-dup-badge").textContent = dupActiveCount === 0 ? "0 dup active" : `${dupActiveCount} dup active!`;
+    $("kpi-ips").textContent = `${h.unique_active_ips ?? 0} IP khác nhau`;
+    $("kpi-dup-badge").textContent = dupActiveCount === 0 ? "Không trùng IP" : `${dupActiveCount} IP bị trùng`;
     $("kpi-dup-badge").className = "chip " + (dupActiveCount === 0 ? "ok" : "err");
-    $("kpi-ips-sub").textContent = `${fmtCountryList(h.countries)}${dupAllCount ? ` · All dup: ${dupAllCount}` : " · All dup: 0"}`;
+    $("kpi-ips-sub").textContent = `${fmtCountryList(h.countries)}${dupAllCount ? "" : ""}`;
 
-    $("kpi-jobs").textContent = `${j.succeeded ?? 0} OK / ${j.total ?? 0}`;
-    $("kpi-jobs-badge").textContent = `Running: ${j.running ?? 0}`;
+    $("kpi-jobs").textContent = `${j.succeeded ?? 0} hoàn tất / ${j.total ?? 0}`;
+    $("kpi-jobs-badge").textContent = `Đang chạy: ${j.running ?? 0}`;
     $("kpi-jobs-badge").className = "chip " + ((j.running ?? 0) > 0 ? "busy" : "");
-    $("kpi-jobs-sub").textContent = `Fail: ${j.failed ?? 0} · Queue: ${j.queued ?? 0} · Cancel: ${j.cancelled ?? 0} · Vid:${j.video ?? 0} Img:${j.image ?? 0}`;
+    $("kpi-jobs-sub").textContent = `Lỗi: ${j.failed ?? 0} · Chờ: ${j.queued ?? 0} · Huỷ: ${j.cancelled ?? 0} · Video: ${j.video ?? 0} · Ảnh: ${j.image ?? 0}`;
   }
 
   function renderGovernor(g) {
     if (!g) return;
     const l = g.limits || {};
-    $("gov-status-text").textContent = `Active ${g.active_running}/${g.max_global_concurrent} · Queue ${g.waiting_queue_depth}/${g.max_queue_depth} · Resting ${g.resting_accounts}`;
+    $("gov-status-text").textContent = `Đang chạy ${g.active_running}/${g.max_global_concurrent} · Hàng chờ ${g.waiting_queue_depth}/${g.max_queue_depth} · Đang nghỉ ${g.resting_accounts}`;
     if (!govDirty) {
       $("gov-max-global").value = l.maxGlobalConcurrent ?? 5;
       $("gov-rest-min").value = Math.round((l.perAccountRestMinMs ?? 45000) / 1000);
@@ -117,8 +117,8 @@
     }
     const inflight = g.in_flight_accounts || [];
     $("gov-inflight-chips").innerHTML = inflight.length
-      ? inflight.map((a) => `<span class="chip busy">⚡ ${esc(a)}</span>`).join("")
-      : `<span class="chip">Không có tài khoản nào đang chạy job.</span>`;
+      ? inflight.map((a) => `<span class="chip busy">${esc(a)}</span>`).join("")
+      : `<span class="chip">Không có tài khoản nào đang chạy.</span>`;
   }
 
   function renderCountryOptions(countries = {}) {
@@ -133,7 +133,7 @@
     const bar = $("sources-summary-bar");
     bar.innerHTML = Object.entries(sources)
       .sort((a, b) => b[1].total - a[1].total)
-      .map(([name, s]) => `<span class="chip"><strong>${esc(name)}</strong>: ${s.ready} ready / ${s.cooldown} CD / ${s.manual} manual (${s.total})</span>`)
+      .map(([name, s]) => `<span class="chip"><strong>${esc(name)}</strong>: ${s.ready} sẵn sàng / ${s.cooldown} đang nghỉ / ${s.manual} cần đăng nhập (${s.total})</span>`)
       .join("");
   }
 
@@ -148,11 +148,11 @@
     };
     const labels = {
       all: "Tất cả",
-      ready: "Active Ready",
+      ready: "Sẵn sàng",
       busy: "Đang chạy",
-      cooldown: "Cooldown / Nghỉ",
-      manual: "Manual / Lỗi",
-      has_cookie: "Có Cookie",
+      cooldown: "Đang nghỉ",
+      manual: "Cần xử lý tay",
+      has_cookie: "Có cookie",
     };
     document.querySelectorAll("#filter-pills .f-pill").forEach((btn) => {
       const k = btn.dataset.filter;
@@ -163,14 +163,14 @@
 
   function groupChip(item) {
     const cd = fmtCooldown(item.cooldown_until);
-    if (item.group === "busy") return `<span class="chip busy">⚡ busy</span>`;
+    if (item.group === "busy") return `<span class="chip busy">Đang chạy</span>`;
     if (item.group === "ready") {
-      if (item.execution?.reason === "safety_governor_standby") return `<span class="chip ok">ready · standby</span>`;
-      if (item.execution?.reason && item.execution.reason !== "") return `<span class="chip warn">ready · ${esc(item.execution.reason)}</span>`;
-      return `<span class="chip ok">ready</span>`;
+      if (item.execution?.reason === "safety_governor_standby") return `<span class="chip ok">Sẵn sàng</span>`;
+      if (item.execution?.reason && item.execution.reason !== "") return `<span class="chip warn">Sẵn sàng · ${esc(item.execution.reason)}</span>`;
+      return `<span class="chip ok">Sẵn sàng</span>`;
     }
-    if (item.group === "cooldown" || cd) return `<span class="chip warn">CD ${esc(cd || "active")}</span>`;
-    return `<span class="chip err">${esc(item.group || "manual")}</span>`;
+    if (item.group === "cooldown" || cd) return `<span class="chip warn">Đang nghỉ ${esc(cd || "")}</span>`;
+    return `<span class="chip err">${esc({ needs_login: "Cần đăng nhập lại", offline: "Đã tắt" }[item.group] || item.group || "Đã tắt")}</span>`;
   }
 
   function renderTable() {
@@ -178,7 +178,7 @@
     const filtered = allItems.filter(matchesFilter);
     const tbody = $("acc-tbody");
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:26px">Không có tài khoản nào khớp bộ lọc.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center">Không có tài khoản nào khớp bộ lọc.</td></tr>`;
       updateSelCount();
       return;
     }
@@ -192,29 +192,29 @@
         return `<tr data-id="${esc(item.id)}">
           <td><input type="checkbox" class="chk-inline row-chk" data-id="${esc(item.id)}" ${checked} /></td>
           <td>
-            <div style="font-weight:600">${esc(item.alias)}</div>
-            <div class="mono" style="color:var(--muted)">${esc(item.email || "—")}</div>
+            <div>${esc(item.alias)}</div>
+            <div class="mono">${esc(item.email || "—")}</div>
           </td>
           <td><span class="chip">${esc(item.source)}</span></td>
           <td>${groupChip(item)}</td>
           <td class="mono">
             <div>${esc(item.exit_ip_masked || "—")}</div>
-            <div style="color:var(--muted)">${esc(item.country)}${item.proxy_port ? ` · :${esc(item.proxy_port)}` : ""}${item.proxy_key === "vpn:direct" ? " · Direct" : ""}</div>
+            <div>${esc(item.country)}${item.proxy_port ? ` · :${esc(item.proxy_port)}` : ""}${item.proxy_key === "vpn:direct" ? " · Direct" : ""}</div>
           </td>
           <td>
             <span class="ck-badge ${item.has_one_tap ? "on" : "off"}">1Tap</span>
             <span class="ck-badge ${item.has_hatch_sess ? "on" : "off"}">Sess</span>
             <span class="ck-badge ${item.has_vml ? "on" : "off"}">VML</span>
-            <span class="mono" style="color:var(--muted)">${item.cookie_count}</span>
+            <span class="mono">${item.cookie_count}</span>
           </td>
           <td class="mono">${item.today_count} / <span style="color:${item.fail_count > 0 ? "var(--warn)" : "var(--muted)"}">${item.fail_count}</span></td>
           <td class="note-cell" title="${esc(item.notes)}">${esc(item.notes || "—")}</td>
           <td>
             <div class="row" style="gap:4px;flex-wrap:nowrap">
               <button class="act-btn" data-row-act="${toggleAction}" data-id="${esc(item.id)}">${toggleLabel}</button>
-              <button class="act-btn" data-row-act="clear_cooldown" data-id="${esc(item.id)}" ${cdActive || item.fail_count > 0 ? "" : 'style="opacity:0.55"'}>Reset CD</button>
-              <button class="act-btn" data-row-act="copy_ip" data-id="${esc(item.id)}">Copy</button>
-              <button class="act-btn danger" data-row-act="delete" data-id="${esc(item.id)}">Xóa</button>
+              <button class="act-btn" data-row-act="clear_cooldown" data-id="${esc(item.id)}" ${cdActive || item.fail_count > 0 ? "" : 'style="opacity:0.55"'}>Bỏ nghỉ</button>
+              <button class="act-btn" data-row-act="copy_ip" data-id="${esc(item.id)}">Chép</button>
+              <button class="act-btn danger" data-row-act="delete" data-id="${esc(item.id)}">Xoá</button>
             </div>
           </td>
         </tr>`;
@@ -242,7 +242,7 @@
       renderSources(data.sources_summary || {});
       renderTable();
     } catch (err) {
-      if (!silent) toast(`Lỗi tải danh sách: ${err.message}`, true);
+      if (!silent) toast(`Lỗi: ${err.message}`, true);
     }
   }
 
@@ -250,7 +250,7 @@
     if (!ids.length && action !== "export_bundles") {
       return toast("Chưa chọn tài khoản nào.", true);
     }
-    if (action === "delete" && !confirm(`Xóa vĩnh viễn ${ids.length} tài khoản đã chọn?`)) return;
+    if (action === "delete" && !confirm(Tx`Xoá vĩnh viễn ${ids.length} tài khoản đã chọn?`)) return;
     try {
       const res = await api("/api/accounts/bulk-action", {
         method: "POST",
@@ -259,9 +259,9 @@
       if (action === "export_bundles") {
         if (res.text) {
           await navigator.clipboard.writeText(res.text).catch(() => {});
-          toast(`Đã export & copy ${res.count} Team Bundle vào clipboard.`);
+          toast(`Đã chép ${res.count} gói Muse4AI.`);
         } else {
-          toast("Không có Team Bundle nào để export.", true);
+          toast("Không có gói nào để xuất.", true);
         }
         return;
       }
@@ -281,10 +281,10 @@
     $("btn-stop-idle").onclick = async () => {
       try {
         const res = await api("/api/kameleo/stop-idle", { method: "POST", body: "{}" });
-        toast(`Đã đóng ${res.stopped ?? 0} browser MeMuse idle (bỏ qua ${res.externalLeftUntouched ?? 0} session ngoài).`);
+        toast(`Đã đóng ${res.stopped ?? 0} trình duyệt rảnh (bỏ qua ${res.externalLeftUntouched ?? 0} cửa sổ không phải của MeMuse).`);
         await loadAccounts(true);
       } catch (err) {
-        toast(`Lỗi đóng idle: ${err.message}`, true);
+        toast(`Lỗi: ${err.message}`, true);
       }
     };
 
@@ -311,9 +311,9 @@
         const st = await api("/api/safety-limits", { method: "POST", body: JSON.stringify(patch) });
         govDirty = false;
         renderGovernor(st);
-        toast(`Đã lưu giới hạn an toàn (max=${st.max_global_concurrent}).`);
+        toast(`Đã lưu giới hạn (chạy cùng lúc: ${st.max_global_concurrent}).`);
       } catch (err) {
-        toast(`Lỗi lưu giới hạn: ${err.message}`, true);
+        toast(`Lỗi: ${err.message}`, true);
       }
     };
 
@@ -351,7 +351,7 @@
         const it = allItems.find((x) => x.id === id);
         if (it) {
           const line = `${it.alias}|${it.email}|${it.country}|${it.exit_ip_masked || ""}|${it.group}|${it.notes || ""}`;
-          navigator.clipboard.writeText(line).then(() => toast(`Đã copy ${it.alias}`)).catch(() => toast(line));
+          navigator.clipboard.writeText(line).then(() => toast(`Đã chép ${it.alias}`)).catch(() => toast(line));
         }
         return;
       }
@@ -368,7 +368,7 @@
       const lines = allItems
         .filter((x) => ids.has(x.id))
         .map((it) => `${it.alias}|${it.email}|${it.country}|${it.exit_ip_masked || ""}|${it.group}|${it.notes || ""}`);
-      navigator.clipboard.writeText(lines.join("\n")).then(() => toast(`Đã copy ${lines.length} dòng IP/Status.`)).catch(() => toast("Không thể copy clipboard.", true));
+      navigator.clipboard.writeText(lines.join("\n")).then(() => toast(`Đã chép ${lines.length} dòng.`)).catch(() => toast("Không chép được.", true));
     };
 
     // Import / Auto-Login Drawer (User/Pass + Proxy List)
@@ -377,14 +377,14 @@
       const pxLines = ($("inp-import-proxies").value || "").split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("#"));
       const maxPx = Math.max(1, Math.min(20, Number($("inp-import-maxpx").value) || 3));
       $("lbl-acc-count").textContent = String(accLines.length);
-      $("lbl-px-count").textContent = `${pxLines.length} proxy · tối đa ${pxLines.length * maxPx} acc`;
+      $("lbl-px-count").textContent = `${pxLines.length} proxy, đủ cho ${pxLines.length * maxPx} tài khoản`;
     };
     const loadSavedPoolHint = async () => {
       try {
         const s = await api("/api/proxies171/summary");
-        $("lbl-saved-pool").textContent = `Kho proxy MeMuse: ${s.healthyPorts ?? s.totalPorts ?? 0} cổng sống / ${s.totalPorts ?? 0} tổng`;
+        $("lbl-saved-pool").textContent = `Proxy đã lưu: ${s.healthyPorts ?? s.totalPorts ?? 0} đang sống trên tổng ${s.totalPorts ?? 0}`;
       } catch {
-        $("lbl-saved-pool").textContent = "Kho proxy MeMuse: không đọc được.";
+        $("lbl-saved-pool").textContent = "Proxy đã lưu: không đọc được.";
       }
     };
     $("btn-toggle-import").onclick = () => {
@@ -404,14 +404,14 @@
       if (!file) return;
       $("inp-import-text").value = await file.text();
       updateImportCounters();
-      toast(`Đã nạp file acc ${file.name}`);
+      toast(`Đã nạp ${file.name}`);
     };
     $("inp-import-px-file").onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       $("inp-import-proxies").value = await file.text();
       updateImportCounters();
-      toast(`Đã nạp file proxy ${file.name}`);
+      toast(`Đã nạp ${file.name}`);
     };
     $("btn-start-import").onclick = async () => {
       const text = ($("inp-import-text").value || "").trim();
@@ -431,10 +431,10 @@
           }),
         });
         renderImportStatus(res);
-        toast(`Đã khởi chạy auto-login ${res.total || 0} tài khoản.`);
+        toast(`Đang nhập ${res.total || 0} tài khoản.`);
         pollImportStatus();
       } catch (err) {
-        toast(`Lỗi auto-login: ${err.message}`, true);
+        toast(`Lỗi: ${err.message}`, true);
       }
     };
   }
@@ -442,11 +442,11 @@
   function renderImportStatus(st) {
     if (!st) return;
     const sum = $("import-summary-line");
-    sum.textContent = `${st.running ? "⏳ Đang chạy" : "✅ Hoàn tất"}: ${st.done ?? 0}/${st.total ?? 0} · Ready: ${st.readyCount ?? 0} · Manual: ${st.manualCount ?? 0} · Fail: ${st.failedCount ?? 0} · Mode: ${st.proxyMode || "auto"}${st.proxyCount ? ` (${st.proxyCount} proxy pasted, ≤${st.maxPerProxy || 3}/px)` : ""}`;
+    sum.textContent = `${st.running ? "Đang chạy" : "Hoàn tất"}: ${st.done ?? 0}/${st.total ?? 0} · Xong: ${st.readyCount ?? 0} · Cần xử lý tay: ${st.manualCount ?? 0} · Lỗi: ${st.failedCount ?? 0}${st.proxyCount ? ` (${st.proxyCount} proxy)` : ""}`;
     const tbody = $("import-progress-tbody");
     const items = Array.isArray(st.items) ? st.items : [];
     if (!items.length) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:14px">Chưa chạy lô nào.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center">Chưa có lượt nhập nào.</td></tr>`;
       return;
     }
     tbody.innerHTML = items
@@ -454,7 +454,7 @@
         const cls = it.status === "ready" ? "ok" : it.status === "failed" ? "err" : it.status === "running" ? "busy" : it.status === "queued" ? "" : "warn";
         return `<tr>
           <td class="mono">${esc(it.index)}</td>
-          <td><div style="font-weight:600">${esc(it.alias)}</div><div class="mono" style="color:var(--muted)">${esc(it.email || "")}</div></td>
+          <td><div>${esc(it.alias)}</div><div class="mono">${esc(it.email || "")}</div></td>
           <td><span class="chip">${esc(it.kind || "")}</span></td>
           <td class="mono">${esc(it.proxyLabel || "Pool")}</td>
           <td class="mono">${esc(it.exitIpMasked || "—")}</td>

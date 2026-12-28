@@ -28,8 +28,8 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
 });
 
 function describeEngine(st = {}) {
-  if (st.activeEngine === "kameleo") return `Trình duyệt: Kameleo (${st.memuseReadyTotal ?? 0} acc sẵn sàng)`;
-  if (st.nativeBrowser?.found) return `Trình duyệt: ${st.nativeBrowser.kind || "Chrome/Edge"} trên máy (${st.memuseReadyTotal ?? 0} acc sẵn sàng)`;
+  if (st.activeEngine === "kameleo") return `Trình duyệt: Kameleo (${st.memuseReadyTotal ?? 0} tài khoản sẵn sàng)`;
+  if (st.nativeBrowser?.found) return `Trình duyệt: ${st.nativeBrowser.kind || "Chrome/Edge"} trên máy (${st.memuseReadyTotal ?? 0} tài khoản sẵn sàng)`;
   return "Trình duyệt: chưa thấy Chrome / Edge";
 }
 
@@ -39,14 +39,9 @@ async function loadOverview() {
     const m = ov.muse4ai || {};
     const p = ov.pool || {};
     const pillM = $("#pill-muse4ai");
-    pillM.textContent = m.online
-      ? `Muse4AI: ONLINE (${m.hasKey ? "Key Ready" : "Read-Only"})`
-      : "Muse4AI: Local Standby";
-    pillM.className = `pill ${m.online ? "ok" : "warn"}`;
-
-    const pillP = $("#pill-pool");
-    pillP.textContent = `Muse4AI: ${p.readyAccounts ?? 0} acc / ${p.healthyProxies ?? 0} proxy (≤3/proxy)`;
-    pillP.className = "pill ok";
+    pillM.textContent = !ov.muse4aiFallback ? "Muse4AI: không dùng" : m.online ? "Muse4AI: đang mở" : "Muse4AI: chưa mở";
+    pillM.className = `pill ${ov.muse4aiFallback ? (m.online ? "ok" : "warn") : ""}`;
+    $("#chk-m4-fallback").checked = Boolean(ov.muse4aiFallback);
 
     const km = ov.kameleo || {};
     const pillK = $("#pill-kameleo");
@@ -60,29 +55,29 @@ async function loadOverview() {
     if (pill171) {
       pill171.textContent = c171.totalPorts
         ? `Proxy: ${c171.healthyPorts ?? 0}/${c171.totalPorts} sống · ${c171.countriesCount ?? 0} nước`
-        : "Proxy: chưa nhập (đi thẳng / VPN của máy)";
+        : "Proxy: chưa nhập";
     }
 
     $("#overview-kpis").innerHTML = [
       {
-        title: "Sức Chứa Pool (≤3 Acc/Proxy)",
-        val: `${p.readyAccounts ?? 0} / ${p.maxAccountCapacity ?? 0}`,
-        sub: `${p.healthyProxies ?? 0} proxy khỏe · Quá tải (>3): ${p.overloadedProxies ?? 0}`,
+        title: "Tài khoản sẵn sàng tạo",
+        val: `${km.memuseReadyTotal ?? 0} / ${km.memuseProfilesTotal ?? 0}`,
+        sub: `${c171.healthyPorts ?? 0} proxy đang sống`,
       },
       {
-        title: "Tài Khoản Tối Ưu Nhất (Quant)",
+        title: "Tài khoản Muse4AI nên dùng",
         val: ov.quantPool?.recommendedAccount || "auto",
-        sub: `${ov.quantPool?.eligibleCount ?? 0} acc đủ chuẩn · FFmpeg: ${ov.ffmpeg ? "Sẵn sàng" : "Không thấy"}`,
+        sub: `${ov.quantPool?.eligibleCount ?? 0} tài khoản dùng được · FFmpeg: ${ov.ffmpeg ? "Sẵn sàng" : "Chưa có"}`,
       },
       {
-        title: "Kho Đa Ngữ CSLS & Trí Nhớ",
-        val: `${ov.ragDocsCount} docs`,
-        sub: `${ov.memoriesCount} memories · ${ov.goalsCount} goals · 17/17 repo blueprints`,
+        title: "Tài liệu và ghi nhớ",
+        val: `${ov.ragDocsCount} tài liệu`,
+        sub: `${ov.memoriesCount} ghi nhớ · ${ov.goalsCount} mục tiêu`,
       },
       {
-        title: "Zero-Trust Link & Giao Thức",
-        val: ov.timedGrantActive ? "Timed Grant ON" : "Out-of-Band Guard",
-        sub: `Requests: ${ov.metrics?.httpRequestsTotal ?? 0} · Music: ${ov.metrics?.musicRendersTotal ?? 0}`,
+        title: "Việc rủi ro của agent",
+        val: ov.timedGrantActive ? "Đang cho phép tạm thời" : "Hỏi trước",
+        sub: `${ov.metrics?.httpRequestsTotal ?? 0} yêu cầu từ lúc mở`,
       },
     ]
       .map(
@@ -161,7 +156,7 @@ async function loadTasks() {
               ? `<button class="btn btn-primary" data-task-action="approve" data-id="${esc(t.id)}">Duyệt</button>
                  <button class="btn btn-danger" data-task-action="reject" data-id="${esc(t.id)}">Từ chối</button>`
               : t.status === "queued"
-                ? `<button class="btn btn-primary" data-task-action="run" data-id="${esc(t.id)}">▶ Chạy + Git Diff</button>`
+                ? `<button class="btn btn-primary" data-task-action="run" data-id="${esc(t.id)}">Chạy</button>`
                 : `<span class="stat-sub">${t.git_evidence?.head ? "Git @" + esc(t.git_evidence.head) : "Hoàn tất"}</span>`
           }
         </td>
@@ -181,7 +176,7 @@ function askPin(title) {
       <input id="dlg-pin" type="password" autocomplete="off" required minlength="6" />
       <div class="row" style="margin-top:10px">
         <button class="btn btn-primary" value="ok">Xác nhận</button>
-        <button class="btn" value="cancel" formnovalidate>Hủy</button>
+        <button class="btn" value="cancel" formnovalidate>Huỷ</button>
       </div>
     </form>`;
     dlg.addEventListener("close", () => {
@@ -216,7 +211,7 @@ $("#tbl-tasks tbody").addEventListener("click", async (e) => {
     else await decideTask(btn.dataset.id, btn.dataset.taskAction);
     await loadTasks();
   } catch (err) {
-    $("#token-output").textContent = "Lỗi: " + err.message;
+    $("#token-output").textContent = `Lỗi: ${err.message}`;
   } finally {
     btn.disabled = false;
   }
@@ -242,7 +237,7 @@ $("#btn-save-key").addEventListener("click", async () => {
 
 // Gateway chat & Wide research
 $("#btn-send-chat").addEventListener("click", async () => {
-  $("#chat-output").textContent = "Đang xử lý qua MeMuse Gateway...";
+  $("#chat-output").textContent = "Đang hỏi Muse…";
   try {
     const r = await api("/v1/chat/completions", {
       method: "POST",
@@ -253,7 +248,7 @@ $("#btn-send-chat").addEventListener("click", async () => {
     });
     $("#chat-output").textContent = r.choices?.[0]?.message?.content || JSON.stringify(r, null, 2);
   } catch (e) {
-    $("#chat-output").textContent = "Lỗi: " + e.message;
+    $("#chat-output").textContent = `Lỗi: ${e.message}`;
   }
 });
 
@@ -266,7 +261,7 @@ $("#btn-preview-guard").addEventListener("click", async () => {
 });
 
 $("#btn-run-wide").addEventListener("click", async () => {
-  $("#wide-output").textContent = "Đang chạy fan-out song song...";
+  $("#wide-output").textContent = "Đang hỏi các chủ đề…";
   const items = $("#inp-wide-items").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
   const r = await api("/api/research/wide", {
     method: "POST",
@@ -303,7 +298,7 @@ async function loadLibrary() {
         <td>${(it.bytes / 1024).toFixed(1)} KB</td>
         <td>${
           it.kind === "audio"
-            ? `<button class="btn js-play-audio" data-url="${esc(it.streamUrl)}">▶ Phát</button>`
+            ? `<button class="btn js-play-audio" data-url="${esc(it.streamUrl)}">Phát</button>`
             : `<a class="btn" href="${esc(it.streamUrl)}" target="_blank" rel="noopener">Mở</a>`
         }</td>
       </tr>`
@@ -332,9 +327,9 @@ $("#btn-compose-music").addEventListener("click", async () => {
   player.playbackRate = Number($("#sel-playback-rate").value) || 1;
   player.play().catch(() => {});
   $("#music-downloads").innerHTML = `
-    <a class="btn btn-primary" href="${esc(r.files.wav)}" download>⬇ WAV (${(r.bytes.wav / 1024).toFixed(0)} KB)</a>
-    <a class="btn" href="${esc(r.files.midi)}" download>⬇ MIDI (.mid)</a>
-    <a class="btn" href="${esc(r.files.musicxml)}" download>⬇ MuseScore (.musicxml)</a>
+    <a class="btn btn-primary" href="${esc(r.files.wav)}" download>WAV (${(r.bytes.wav / 1024).toFixed(0)} KB)</a>
+    <a class="btn" href="${esc(r.files.midi)}" download>MIDI (.mid)</a>
+    <a class="btn" href="${esc(r.files.musicxml)}" download>MuseScore (.musicxml)</a>
   `;
   drawPianoroll(r.arrangement?.sparsePianoroll || []);
   await loadLibrary();
@@ -406,7 +401,7 @@ $("#btn-issue-token").addEventListener("click", async () => {
       scopes: ["read", "generate", "workspace"],
     }),
   });
-  $("#token-output").textContent = "Lưu ngay (chỉ hiện 1 lần, đĩa chỉ lưu SHA-256):\n" + JSON.stringify(r, null, 2);
+  $("#token-output").textContent = `Lưu ngay, key chỉ hiện một lần:\n${JSON.stringify(r, null, 2)}`;
 });
 
 $("#btn-l1-lock").addEventListener("click", async () => {
@@ -493,8 +488,8 @@ async function loadCountryPool171() {
     const selKam = $("#sel-kam-country");
     const entries = Object.entries(sum.countries || {}).sort((a, b) => b[1] - a[1]);
     const optsHtml =
-      `<option value="">⚡ Tự chọn cổng nhanh nhất (${sum.healthyPorts} cổng sống · ≤3/cổng)</option>` +
-      entries.map(([cc, cnt]) => `<option value="${esc(cc)}">${esc(cc)} (${cnt} cổng sống · tối đa ${cnt * 3} acc)</option>`).join("");
+      `<option value="">Tự chọn proxy nhanh nhất (${sum.healthyPorts} đang sống)</option>` +
+      entries.map(([cc, cnt]) => `<option value="${esc(cc)}">${esc(cc)} (${cnt} proxy sống, tối đa ${cnt * 3} tài khoản)</option>`).join("");
     if (sel) {
       const prev = sel.value;
       sel.innerHTML = optsHtml;
@@ -514,8 +509,8 @@ async function loadCountryPool171() {
             <td><span class="tag ok">${esc(pr.country || "?")} · :${esc(pr.proxyPort)}</span></td>
             <td>${pr.latencyMs ? pr.latencyMs + " ms" : "--"}<br/><span class="stat-sub">${esc(pr.exitIpMasked || "")}</span></td>
             <td>
-              <button class="btn btn-primary js-reopen-prf" data-id="${esc(pr.id)}">🚀 Mở Chrome</button>
-              <button class="btn js-rebind-prf" data-id="${esc(pr.id)}">↻ Đổi cổng</button>
+              <button class="btn btn-primary js-reopen-prf" data-id="${esc(pr.id)}">Mở Chrome</button>
+              <button class="btn js-rebind-prf" data-id="${esc(pr.id)}">Đổi proxy</button>
             </td>
           </tr>`
         )
@@ -561,7 +556,7 @@ async function loadCountryPool171() {
 }
 
 $("#btn-open-login-chrome")?.addEventListener("click", async () => {
-  $("#login171-status").textContent = "Đang dựng đường hầm proxy tự xác thực & mở Chrome...";
+  $("#login171-status").textContent = "Đang mở Chrome qua proxy…";
   try {
     const r = await api("/api/proxies171/login", {
       method: "POST",
@@ -575,12 +570,12 @@ $("#btn-open-login-chrome")?.addEventListener("click", async () => {
     await loadCountryPool171();
     await loadOverview();
   } catch (e) {
-    $("#login171-status").textContent = "Lỗi: " + e.message;
+    $("#login171-status").textContent = `Lỗi: ${e.message}`;
   }
 });
 
 $("#btn-probe-171")?.addEventListener("click", async () => {
-  $("#login171-status").textContent = "Đang kiểm tra các proxy đã nhập...";
+  $("#login171-status").textContent = "Đang kiểm tra proxy…";
   const r = await api("/api/proxies171/probe", { method: "POST", body: "{}" });
   $("#login171-status").textContent = JSON.stringify(r, null, 2);
   await loadCountryPool171();
@@ -648,10 +643,10 @@ async function loadKameleoPanel() {
             <td><strong>${esc(p.alias)}</strong><br/><span class="stat-sub">${esc(p.email || p.kameleoProfileId || "")}</span></td>
             <td><span class="tag ok">${esc(p.country || "?")} · :${esc(p.proxyPort || "?")}</span><br/><span class="stat-sub">${esc(p.sessionProxyUser || p.proxyKey || "")}</span></td>
             <td><span class="tag ${p.museReady ? "ok" : ""}">${esc(p.state)}</span></td>
-            <td>${p.hasTeamBundle ? "✔ MUSE4AI_TEAM_V2" : "--"}</td>
+            <td>${p.hasTeamBundle ? "MUSE4AI_TEAM_V2" : "--"}</td>
             <td>
-              <button class="btn js-kam-open" data-id="${esc(p.id)}">👁 Mở cửa sổ</button>
-              <button class="btn btn-danger js-kam-stop" data-id="${esc(p.id)}">⏹ Đóng</button>
+              <button class="btn js-kam-open" data-id="${esc(p.id)}">Mở cửa sổ</button>
+              <button class="btn btn-danger js-kam-stop" data-id="${esc(p.id)}">Đóng</button>
             </td>
           </tr>`
         )
@@ -662,7 +657,7 @@ async function loadKameleoPanel() {
         const cur = selAcc.value;
         const readyList = (profs.items || []).filter((x) => x.museReady);
         selAcc.innerHTML =
-          `<option value="auto">⚡ Tự chọn acc Ready (${readyList.length} acc sẵn sàng)</option>` +
+          `<option value="auto">Tự chọn tài khoản sẵn sàng (${readyList.length})</option>` +
           readyList
             .map((x) => `<option value="${esc(x.alias)}">${esc(x.alias)} (${esc(x.country || "?")} · ${esc(x.sessionProxyUser || "")})</option>`)
             .join("");
@@ -684,13 +679,13 @@ async function loadKameleoPanel() {
     }
   } catch (err) {
     const line = $("#kam-status-line");
-    if (line) line.textContent = "Lỗi đọc trạng thái trình duyệt: " + err.message;
+    if (line) line.textContent = `Lỗi: ${err.message}`;
   }
 }
 
 let kamPoll = null;
 $("#btn-kam-autologin")?.addEventListener("click", async () => {
-  $("#kam-autologin-out").textContent = "Đang mở trình duyệt và đăng nhập lần lượt...";
+  $("#kam-autologin-out").textContent = "Đang đăng nhập lần lượt…";
   try {
     const r = await api("/api/kameleo/autologin", {
       method: "POST",
@@ -716,12 +711,12 @@ $("#btn-kam-autologin")?.addEventListener("click", async () => {
       }
     }, 1500);
   } catch (e) {
-    $("#kam-autologin-out").textContent = "Lỗi: " + e.message;
+    $("#kam-autologin-out").textContent = `Lỗi: ${e.message}`;
   }
 });
 
 $("#btn-kam-save-direct")?.addEventListener("click", async () => {
-  $("#kam-autologin-out").textContent = "Đang lưu tài khoản vào MeMuse...";
+  $("#kam-autologin-out").textContent = "Đang lưu tài khoản…";
   try {
     const r = await api("/v1/accounts", {
       method: "POST",
@@ -735,13 +730,13 @@ $("#btn-kam-save-direct")?.addEventListener("click", async () => {
     await loadKameleoPanel();
     await loadOverview();
   } catch (e) {
-    $("#kam-autologin-out").textContent = "Lỗi: " + e.message;
+    $("#kam-autologin-out").textContent = `Lỗi: ${e.message}`;
   }
 });
 
 let njPoll = null;
 $("#btn-njob-send")?.addEventListener("click", async () => {
-  $("#njob-out").textContent = "Đang gửi job tới MeMuse Native API (/v1/jobs)...";
+  $("#njob-out").textContent = "Đang gửi…";
   try {
     const body = {
       kind: $("#sel-njob-kind").value,
@@ -767,7 +762,7 @@ $("#btn-njob-send")?.addEventListener("click", async () => {
       }, 2500);
     }
   } catch (e) {
-    $("#njob-out").textContent = "Lỗi: " + e.message;
+    $("#njob-out").textContent = `Lỗi: ${e.message}`;
   }
 });
 
@@ -779,8 +774,8 @@ $("#btn-njob-refresh")?.addEventListener("click", async () => {
 $("#btn-kam-export")?.addEventListener("click", async () => {
   const r = await api("/api/kameleo/export-team-pack");
   $("#kam-autologin-out").textContent = r.count
-    ? `Đã xuất ${r.count} gói MUSE4AI_TEAM_V2 (copy dán thẳng vào Muse4AI Ctrl+Shift+I):\n\n${r.text}`
-    : "Chưa có tài khoản nào ở trạng thái sẵn sàng để xuất.";
+    ? `Đã xuất ${r.count} gói. Dán vào Muse4AI (Ctrl+Shift+I):\n\n${r.text}`
+    : "Chưa có tài khoản nào sẵn sàng để xuất.";
 });
 
 $("#btn-kam-stop-idle")?.addEventListener("click", async () => {
@@ -816,7 +811,7 @@ $("#btn-kbat-run")?.addEventListener("click", async () => {
       }
     }, 2000);
   } catch (e) {
-    $("#kbat-out").textContent = "Lỗi: " + e.message;
+    $("#kbat-out").textContent = `Lỗi: ${e.message}`;
   }
 });
 
@@ -829,7 +824,7 @@ $("#btn-kbat-poll")?.addEventListener("click", async () => {
 let ilPoll = null;
 $("#btn-il-open")?.addEventListener("click", async () => {
   const out = $("#il-out");
-  out.textContent = "Đang mở trình duyệt...";
+  out.textContent = "Đang mở trình duyệt…";
   try {
     const r = await api("/api/accounts/interactive-login", {
       method: "POST",
@@ -848,11 +843,11 @@ $("#btn-il-open")?.addEventListener("click", async () => {
           await loadOverview();
         }
       } catch (e) {
-        out.textContent = "Lỗi: " + e.message;
+        out.textContent = `Lỗi: ${e.message}`;
       }
     }, 2000);
   } catch (e) {
-    out.textContent = "Lỗi: " + e.message;
+    out.textContent = `Lỗi: ${e.message}`;
   }
 });
 
@@ -870,7 +865,7 @@ $("#btn-runtime-save")?.addEventListener("click", async () => {
     await loadKameleoPanel();
     await loadOverview();
   } catch (e) {
-    out.textContent = "Lỗi: " + e.message;
+    out.textContent = `Lỗi: ${e.message}`;
   }
 });
 
@@ -883,15 +878,49 @@ $("#btn-px-import")?.addEventListener("click", async () => {
   }
   try {
     const r = await api("/api/proxies171/import", { method: "POST", body: JSON.stringify({ text }) });
-    out.textContent = `Đã nhập ${r.imported ?? r.count ?? 0} proxy. Bấm "Kiểm Tra Proxy Đã Nhập" để xem cái nào sống.`;
+    out.textContent = `Đã nhập ${r.imported ?? r.count ?? 0} proxy. Bấm "Kiểm tra proxy đã nhập" để xem cái nào sống.`;
     $("#inp-px-import").value = "";
     await loadCountryPool171();
     await loadOverview();
   } catch (e) {
-    out.textContent = "Lỗi: " + e.message;
+    out.textContent = `Lỗi: ${e.message}`;
   }
 });
 
+// This PC: start with Windows, and whether Muse4AI may take over
+async function loadAppCard() {
+  const box = $("#chk-autostart");
+  try {
+    const st = await api("/api/app/autostart");
+    box.checked = st.enabled;
+    box.disabled = !st.supported;
+    if (!st.supported) $("#autostart-note").textContent = "Chỉ có ở bản MeMuse.exe.";
+  } catch (e) {
+    $("#autostart-note").textContent = `Lỗi: ${e.message}`;
+  }
+}
+$("#chk-autostart").addEventListener("change", async (e) => {
+  const want = e.target.checked;
+  try {
+    const st = await api("/api/app/autostart", { method: "POST", body: JSON.stringify({ enabled: want }) });
+    e.target.checked = st.enabled;
+    $("#autostart-note").textContent = st.enabled ? "Đã bật: lần sau đăng nhập Windows, MeMuse tự chạy ngầm." : "Đã tắt.";
+  } catch (err) {
+    e.target.checked = !want;
+    $("#autostart-note").textContent = `Lỗi: ${err.message}`;
+  }
+});
+$("#chk-m4-fallback").addEventListener("change", async (e) => {
+  const want = e.target.checked;
+  try {
+    await api("/api/settings", { method: "POST", body: JSON.stringify({ muse4aiFallback: want }) });
+  } catch {
+    e.target.checked = !want;
+  }
+  await loadOverview();
+});
+
+loadAppCard();
 loadOverview();
 loadCountryPool171();
 loadKameleoPanel();

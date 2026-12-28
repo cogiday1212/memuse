@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.10.0 — 2026-12-28
+
+### Mới
+
+- **Giao diện mới cho các trang nâng cao**: Cài đặt, Tài khoản nâng cao, API & Agent và Hướng dẫn dùng chung thanh bên, màu và nút Sáng / Tối với Studio. Nhãn được viết lại cho dễ hiểu.
+- **Bốn ngôn ngữ ở mọi trang.**
+- **Tự mở cùng Windows** (Cài đặt › Tổng quan, mặc định tắt): chạy ngầm, không có cửa sổ, tự mở lại nếu gặp sự cố. Thêm lệnh `--background`, `--stop`, `--autostart on|off`.
+
+### Thay đổi
+
+- **MeMuse không còn tự chuyển lượt tạo sang Muse4AI.** Trước đây, khi chưa có tài khoản sẵn sàng, lượt tạo chạy bằng tài khoản Muse4AI trên máy mà không hỏi. Giờ phải bật ở Cài đặt › Tổng quan; khi tắt, MeMuse cũng không tìm key của Muse4AI.
+
+### Sửa
+
+- Kameleo mất hồ sơ của một tài khoản (lỗi 404, ví dụ sau khi cài lại): MeMuse tạo lại hồ sơ cho đúng tài khoản, nước và proxy đó.
+
 ## 1.9.0 — 2026-12-28
 
 ### Mới

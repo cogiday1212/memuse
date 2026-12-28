@@ -208,9 +208,21 @@ export function locateFfmpeg() {
 }
 
 /**
+ * Whether MeMuse may hand work to the Muse4AI app on this PC when it has no ready account of its own.
+ * Off unless the owner turns it on in Settings (or sets MEMUSE_MUSE4AI_FALLBACK=1): those jobs spend Muse4AI's accounts.
+ */
+export function muse4aiFallbackEnabled(memuseDb) {
+  const env = process.env.MEMUSE_MUSE4AI_FALLBACK;
+  if (env === "1" || env === "0") return env === "1";
+  return memuseDb.getSetting("muse4aiFallback", false) === true;
+}
+
+const NO_ACCOUNT_MESSAGE = "Chưa có tài khoản Muse sẵn sàng trong MeMuse. Mở trang Tài khoản để đăng nhập tài khoản của bạn.";
+
+/**
  * Auto-discovers local Muse4AI base URL & bearer token from env, MeMuse settings,
  * local Claude/Codex MCP configs, or Muse4AI OAuth token file on the same PC.
- * Never logs or exposes the raw key.
+ * Keys kept by other apps are only looked up while the fallback is on. Never logs or exposes the raw key.
  */
 export function discoverMuse4AIConfig(memuseDb) {
   const saved = memuseDb.getSetting("muse4ai", {}) || {};
@@ -221,8 +233,9 @@ export function discoverMuse4AIConfig(memuseDb) {
   ).replace(/\/+$/, "");
 
   let apiKey = process.env.MEMUSE_MUSE4AI_KEY || saved.apiKey || "";
+  const lookElsewhere = muse4aiFallbackEnabled(memuseDb);
 
-  if (!apiKey) {
+  if (!apiKey && lookElsewhere) {
     // Check local ~/.claude.json for muse4ai MCP Authorization header
     try {
       const claudeJson = path.join(os.homedir(), ".claude.json");
@@ -234,7 +247,7 @@ export function discoverMuse4AIConfig(memuseDb) {
     } catch {}
   }
 
-  if (!apiKey) {
+  if (!apiKey && lookElsewhere) {
     // Check local ~/.codex/config.toml
     try {
       const codexToml = path.join(os.homedir(), ".codex", "config.toml");
@@ -246,7 +259,7 @@ export function discoverMuse4AIConfig(memuseDb) {
     } catch {}
   }
 
-  if (!apiKey) {
+  if (!apiKey && lookElsewhere) {
     // Fallback to standard local Muse4AI OAuth access token if present
     try {
       const oauthFile = path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "Muse4AI", "oauth-token.json");
@@ -1686,7 +1699,7 @@ export class MuseGateway {
 
     const localAcc = this._pickLocalReadyAccount(preferredAccount, { peekOnly: true, ignoreInFlight: true, kind });
     if (!localAcc) {
-      // Fallback to external Muse4AI only if local MeMuse has no matching ready account
+      // Hand over to Muse4AI only if the owner turned that on (checkMuse4AIHealth reports offline otherwise)
       const extHealth = await this.checkMuse4AIHealth();
       if (extHealth.online && extHealth.hasKey) {
         const extPayload = {
@@ -1707,7 +1720,7 @@ export class MuseGateway {
         if (!sub.ok) throw new Error(sub.data?.detail || `Muse4AI error (${sub.status})`);
         return { ok: true, engine: "muse4ai-bridge", ...sub.data };
       }
-      throw new Error("Chưa có tài khoản Muse sẵn sàng trong MeMuse. Mở trang Tài khoản để đăng nhập tài khoản của bạn.");
+      throw new Error(NO_ACCOUNT_MESSAGE);
     }
 
     const safetyLimits = this.getSafetyLimits();
@@ -1963,6 +1976,7 @@ export class MuseGateway {
   }
 
   async checkMuse4AIHealth() {
+    if (!muse4aiFallbackEnabled(this.memuseDb)) return { online: false, disabled: true, hasKey: false, keyPreview: null };
     const cfg = discoverMuse4AIConfig(this.memuseDb);
     try {
       const res = await fetch(`${cfg.baseUrl}/v1/health`, {
@@ -2246,6 +2260,7 @@ export class MuseGateway {
       ? `\n\nMatched local CSLS knowledge:\n${contextPrefix}`
       : "";
     const fallbackText =
+      health.disabled ? `[MeMuse] ${NO_ACCOUNT_MESSAGE}` + ragSummary :
       `[MeMuse Local Engine] Muse4AI bridge status: ${health.online ? "ONLINE" : "OFFLINE"} ` +
       `(API key configured: ${health.hasKey ? "YES" : "NO — add msk_... in MeMuse › Settings to dispatch live Muse turns"}). ` +
       `Live pool telemetry: ${snap.summary?.readyAccounts ?? 0} ready accounts across ${snap.summary?.healthyProxies ?? 0} healthy proxies (max 3/proxy).` +
@@ -2288,6 +2303,8 @@ export class MuseGateway {
       const finalJob = await this._waitLocalMuseJobUntilDone(job.id, maxWait);
       return { queued: !["succeeded", "failed", "cancelled", "needs_review"].includes(finalJob?.status), engine: "memuse-native", job: finalJob };
     }
+
+    if (!muse4aiFallbackEnabled(this.memuseDb)) throw new Error(NO_ACCOUNT_MESSAGE);
 
     const uploadedIds = [...referenceIds];
     if (Array.isArray(referencesBase64) && referencesBase64.length > 0) {

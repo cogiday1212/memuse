@@ -1,187 +1,122 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-i18n-auto>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MeMuse — Hướng Dẫn Dùng</title>
+  <title>MeMuse: Hướng dẫn</title>
+  <link rel="stylesheet" href="/base.css" />
   <link rel="stylesheet" href="/styles.css" />
-  <style>
-    .guide { max-width: 1040px; margin: 0 auto; padding: 16px 20px 64px; }
-    .guide .card { margin-top: 14px; }
-    .guide h2 { font: 800 19px "Plus Jakarta Sans", sans-serif; letter-spacing: -.02em; margin: 26px 0 2px; }
-    .guide h2:first-child { margin-top: 6px; }
-    .guide p, .guide li { color: var(--text); }
-    .guide .muted { color: var(--muted); }
-    .steps { counter-reset: s; list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 10px; }
-    .steps li { counter-increment: s; position: relative; padding: 12px 14px 12px 50px; background: var(--chip); border: 1px solid var(--line); border-radius: 12px; }
-    .steps li::before { content: counter(s); position: absolute; left: 12px; top: 11px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font: 800 13px "Plus Jakarta Sans"; color: #fff; background: linear-gradient(135deg, var(--acc), var(--acc2)); }
-    .chk-list { display: grid; gap: 8px; margin-top: 4px; }
-    .chk-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--chip); border: 1px solid var(--line); border-radius: 12px; }
-    .chk-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
-    .chk-dot.ok { background: var(--ok); }
-    .chk-dot.warn { background: var(--warnT); }
-    .chk-dot.bad { background: var(--bad); }
-    .chk-item .ci-main { flex: 1; min-width: 0; }
-    .chk-item .ci-title { font-weight: 600; }
-    .chk-item .ci-sub { font-size: 12px; color: var(--muted); }
-    .chk-item .ci-val { font: 700 13px "JetBrains Mono", monospace; white-space: nowrap; }
-    .kv { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; margin-top: 6px; }
-    .kv dt { color: var(--muted); font-size: 12.5px; }
-    .kv dd { margin: 0; font-family: "JetBrains Mono", monospace; font-size: 12.5px; word-break: break-all; }
-    .guide table { margin-top: 8px; }
-    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 6px; }
-    .tabguide { display: grid; gap: 7px; margin-top: 4px; }
-    .tabguide div { padding: 9px 12px; background: var(--chip); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
-    .tabguide b { color: var(--acc); }
-    code.inline { background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-family: "JetBrains Mono", monospace; font-size: 12px; }
-  </style>
+  <script>try { if (localStorage.getItem("memuse.studio.dark") === "1") document.documentElement.classList.add("dark"); } catch (e) {}</script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span>⚡ MeMuse</span>
-      <span class="brand-badge">Hướng Dẫn</span>
+  <aside class="side">
+    <div class="logo"><span class="mark">M</span> MeMuse</div>
+    <nav aria-label="Chính">
+      <a href="/studio.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Studio</a>
+      <a href="/studio.html#queue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Hàng chờ</a>
+      <a href="/studio.html#batch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8.5 4.3L12 12.6 3.5 8.3zM4 12.4l8 4 8-4M4 16.2l8 4 8-4"/></svg>Hàng loạt</a>
+      <a href="/studio.html#library"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="4" width="13" height="13" rx="2.5"/><path d="M4 8v9.5A2.5 2.5 0 0 0 6.500 20H16M8 15l3.500-3.500L17 17"/></svg>Thư viện</a>
+      <a href="/import.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.500" r="3.500"/><path d="M3 19.500c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c1.900.8 3 2.600 3 4.900"/></svg>Tài khoản</a>
+      <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Cài đặt</a>
+      <a href="/guide.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20"/></svg>Hướng dẫn</a>
+    </nav>
+    <div class="seg side-mode" role="group" aria-label="Màu giao diện">
+      <button type="button" data-mode="0">Sáng</button><button type="button" data-mode="1">Tối</button>
     </div>
-    <div class="pills">
-      <span id="pill-ver" class="pill">v… · đang đọc</span>
-      <a class="btn btn-primary" href="/" style="text-decoration:none">← Về Studio</a>
-    </div>
-  </header>
+    <a class="side-store" href="https://t.me/aloxstore_bot" target="_blank" rel="noopener noreferrer" title="Mở store trên Telegram">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 9.500L5 4.500h14l1.500 5M4.500 9.500V19a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9.500M3.500 9.500h17M9.500 20v-5.500h5V20"/></svg>
+      <span><b>Store</b><small>@aloxstore_bot</small></span>
+    </a>
+  </aside>
 
-  <main class="guide">
+
+  <main class="view dash">
+    <div class="head">
+      <div><h1>Hướng dẫn</h1><p>Kiểm tra máy đã sẵn sàng chưa, rồi bắt đầu trong ba bước.</p></div>
+      <div class="head-acts"><span id="pill-ver" class="pill">--</span></div>
+    </div>
+    
+    
 
     <div class="card">
-      <h3><span>✅ MeMuse đã sẵn sàng chạy chưa?</span><button class="btn" id="btn-recheck" style="height:30px">↻ Kiểm lại</button></h3>
-      <p class="muted" style="margin-top:0">Checklist này đọc trực tiếp từ server đang chạy. Xanh = ổn, vàng = nên xử lý, đỏ = cần sửa.</p>
+      <h3><span>MeMuse đã sẵn sàng chưa?</span><button class="btn" id="btn-recheck">Kiểm lại</button></h3>
+      <p class="muted">Xanh là ổn, vàng là nên xem, đỏ là cần sửa.</p>
       <div class="chk-list" id="checklist">
-        <div class="chk-item"><span class="chk-dot"></span><div class="ci-main"><div class="ci-title">Đang kết nối tới server…</div></div></div>
+        <div class="chk-item"><span class="chk-dot"></span><div class="ci-main"><div class="ci-title">Đang kiểm tra…</div></div></div>
       </div>
     </div>
 
-    <h2>🚀 Bắt đầu trong 3 bước</h2>
+    <h2>Bắt đầu trong ba bước</h2>
     <div class="card">
       <ol class="steps">
-        <li><b>Mở MeMuse.</b> Bấm đúp <code class="inline">MeMuse.exe</code> (không cần cài gì thêm). Trình duyệt tự mở <code class="inline">http://127.0.0.1:47899</code>. Chạy từ mã nguồn: <code class="inline">node server.mjs</code> (Node ≥ 22.13).</li>
-        <li><b>Đăng nhập tài khoản Muse của bạn.</b> Mở trang <a href="/import.html">Tài khoản</a>. Một tài khoản: bấm <b>Đăng nhập 1 tài khoản bằng trình duyệt</b>, đăng nhập trong cửa sổ Chrome/Edge hiện ra, MeMuse tự lưu phiên và đóng cửa sổ. Nhiều tài khoản: dán danh sách vào ô nhập, chọn cách dùng proxy, xem trước rồi bấm <b>Bắt đầu nhập</b>. Cần ít nhất <b>1 tài khoản sẵn sàng</b> thì mới tạo được media.</li>
-        <li><b>Tạo thử 1 video.</b> Mở <a href="/studio.html">🎬 Tạo Video</a>, nhập mô tả, thêm ảnh tham chiếu nếu có, rồi bấm <b>Tạo video</b>. Khi xong bạn xem, tải về hoặc kéo dài ngay trên trang. Luôn thử 1 bản trước khi chạy lô lớn.</li>
+        <li data-i18n-html><b>Mở MeMuse.</b> Bấm đúp <code class="inline">MeMuse.exe</code>. Trình duyệt tự mở <code class="inline">http://127.0.0.1:47899</code>.</li>
+        <li data-i18n-html><b>Đăng nhập tài khoản Muse của bạn.</b> Mở trang <a href="/import.html">Tài khoản</a>. Một tài khoản: bấm <b>Đăng nhập 1 tài khoản bằng trình duyệt</b>. Nhiều tài khoản: dán danh sách, chọn cách dùng proxy, xem trước rồi bấm <b>Bắt đầu nhập</b>.</li>
+        <li data-i18n-html><b>Tạo thử một video.</b> Mở <a href="/studio.html">Studio</a>, chọn <b>Video</b>, viết mô tả rồi nhấn Enter. Nên thử một bản trước khi chạy lô lớn.</li>
       </ol>
     </div>
 
-    <h2>🎛️ Dùng từ giao diện</h2>
+    <h2>Trang Cài đặt có gì</h2>
     <div class="card">
       <div class="tabguide">
-        <div><b>Tổng Quan &amp; Pool</b> — sức khỏe hệ thống, điểm Quant từng account, slot còn trống, kết nối nhanh key.</div>
-        <div><b>Đăng Nhập</b> — đăng nhập tài khoản Muse bằng Chrome/Edge có sẵn, nhập proxy riêng nếu cần (≤3 acc/proxy), gen song song.</div>
-        <div><b>Gateway &amp; Chat</b> — tạo <b>video/ảnh</b> (gửi <code class="inline">/v1/jobs</code>), <b>chat</b> với Muse, xem trước prompt, research diện rộng.</div>
-        <div><b>Music 5-Track</b> — soạn nhạc 5 lớp + ducking; xem pianoroll.</div>
-        <div><b>Avatar Flow</b> — plan cảnh, pose-align, lip-sync, mux ra video nhân vật.</div>
-        <div><b>Agent Link &amp; Duyệt Zero-Trust</b> — cấp token cho agent, giao task, <b>duyệt bằng PIN</b> (bạn tự đặt, tối thiểu 6 ký tự).</div>
-        <div><b>CSLS RAG &amp; Trí Nhớ</b> — đánh index, tìm kiếm đa ngữ, bộ nhớ dự án.</div>
-        <div><b>Quant Risk &amp; 17 Repo</b> — chấm rủi ro/tỉ trọng account, ma trận repo đã chưng cất.</div>
+        <div data-i18n-html><b>Tổng quan:</b> tự mở cùng Windows, dùng Muse4AI hay không, tình trạng máy.</div>
+        <div data-i18n-html><b>Đăng nhập:</b> chọn trình duyệt, nhập proxy, tạo nhiều cảnh trên nhiều tài khoản.</div>
+        <div data-i18n-html><b>Hỏi đáp:</b> hỏi Muse, hoặc hỏi nhiều chủ đề cùng lúc.</div>
+        <div data-i18n-html><b>Âm nhạc:</b> soạn nhạc 5 track và xuất danh sách phát.</div>
+        <div data-i18n-html><b>Dựng cảnh và nhân vật:</b> chia cảnh từ lời thoại, căn dáng, kiểm tra file.</div>
+        <div data-i18n-html><b>Giao việc cho agent:</b> tạo việc và <b>duyệt bằng PIN</b> (bạn tự đặt, ít nhất 6 ký tự).</div>
+        <div data-i18n-html><b>Tài liệu và ghi nhớ:</b> thêm tài liệu, tìm bằng bốn thứ tiếng, lưu điều cần nhớ.</div>
+        <div data-i18n-html><b>Phân tích và nguồn mở:</b> phân tích rủi ro và các dự án MeMuse học hỏi.</div>
       </div>
-      <p class="muted" style="margin-top:12px">💡 Góc phải thanh trên có bộ đổi <b>theme</b> (Graphite · Liquid · Tech Dark · Warm Stone) + sáng/tối + màu nhấn — lựa chọn được nhớ riêng theo trình duyệt.</p>
     </div>
 
-    <h2>🔌 Kết nối API (OpenAI / Anthropic / MCP)</h2>
+    <h2>Kết nối công cụ AI</h2>
     <div class="card">
-      <p style="margin-top:0">MeMuse là cổng tương thích chuẩn. Trỏ công cụ của bạn (Codex, Claude, SDK OpenAI…) vào:</p>
+      <p>Trỏ công cụ của bạn vào:</p>
       <dl class="kv">
         <dt>OpenAI Base URL</dt><dd>http://127.0.0.1:47899/v1</dd>
         <dt>Anthropic Messages</dt><dd>http://127.0.0.1:47899/v1/messages</dd>
         <dt>MCP endpoint</dt><dd>http://127.0.0.1:47899/mcp</dd>
-        <dt>Tạo job (native)</dt><dd>POST /v1/jobs · {"kind":"video|image|chat","prompt":"…","account":"auto","request_id":"…"}</dd>
-        <dt>Trạng thái job</dt><dd>GET /v1/jobs/{id}?wait=50</dd>
+        <dt>Tạo lượt</dt><dd>POST /v1/jobs · {"kind":"video|image|chat","prompt":"…","account":"auto","request_id":"…"}</dd>
+        <dt>Xem lượt</dt><dd>GET /v1/jobs/{id}?wait=50</dd>
         <dt>OpenAPI schema</dt><dd>http://127.0.0.1:47899/v1/openapi.json</dd>
       </dl>
-      <p class="muted" style="margin-top:10px">⚠️ Luôn đặt <code class="inline">request_id</code> riêng &amp; ổn định cho từng shot — gửi lại cùng ID sẽ trả job cũ (chống gửi đúp). Prompt video/ảnh bị cắt ở 4.000 ký tự, chat 32.000.</p>
+      <p class="muted" data-i18n-html>Đặt <code class="inline">request_id</code> riêng và cố định cho từng cảnh: gửi lại cùng ID trả về lượt cũ. Mô tả video và ảnh bị cắt ở 4.000 ký tự, hỏi đáp ở 32.000.</p>
     </div>
 
-    <h2>🌐 Dùng trong mạng LAN (nhiều máy)</h2>
+    <h2>Dùng chung trong mạng LAN</h2>
     <div class="card">
       <ol class="steps">
-        <li><b>Bật chia sẻ LAN.</b> Chạy <code class="inline">MeMuse.exe --lan</code> (hoặc <code class="inline">1-CLICK-START-LAN.bat</code>), rồi chạy <code class="inline">1-CLICK-OPEN-FIREWALL-47899.bat</code> một lần (xin quyền Admin, chỉ mở TCP 47899 cho mạng Private). Mặc định MeMuse chỉ nghe trên máy này.</li>
-        <li><b>Máy khác truy cập</b> <code class="inline">http://&lt;IP-máy-chủ&gt;:47899</code>. Trong LAN <b>bắt buộc API key</b>.</li>
-        <li><b>Gửi key</b> qua header <code class="inline">Authorization: Bearer mmk_…</code> hoặc <code class="inline">x-api-key: mmk_…</code>. Cấp/thu hồi key ở tab <i>Agent Link</i>.</li>
+        <li data-i18n-html><b>Bật chia sẻ.</b> Mở bằng <code class="inline">MeMuse.exe --lan</code>, rồi chạy <code class="inline">1-CLICK-OPEN-FIREWALL-47899.bat</code> một lần.</li>
+        <li data-i18n-html><b>Tạo khoá</b> cho từng máy ở trang <a href="/api-agent">API &amp; Agent</a>. Trong LAN luôn cần khoá.</li>
+        <li data-i18n-html><b>Máy khác mở</b> <code class="inline">http://&lt;IP máy này&gt;:47899/studio.html</code> và nhập khoá khi được hỏi.</li>
       </ol>
-      <p class="muted" style="margin-top:10px">🔒 File <code class="inline">data/memuse.sqlite</code> chứa mật khẩu &amp; cookie dạng thô — <b>không</b> chia sẻ, không commit <code class="inline">data/</code> và <code class="inline">output/</code>.</p>
+      <p class="muted" data-i18n-html>Thư mục <code class="inline">data</code> chứa mật khẩu và cookie dạng thô: <b>không</b> gửi cho ai.</p>
     </div>
 
-    <h2>🩺 Lỗi thường gặp</h2>
+    <h2>Lỗi thường gặp</h2>
     <div class="card">
       <table>
-        <thead><tr><th>Dấu hiệu</th><th>Cách xử lý</th></tr></thead>
+        <thead><tr><th>Bạn thấy</th><th>Cách xử lý</th></tr></thead>
         <tbody>
-          <tr><td><code class="inline">401 invalid_api_key</code></td><td>Key thiếu/sai/đã thu hồi. Cấp key mới ở tab Agent Link.</td></tr>
-          <tr><td><code class="inline">403 insufficient_scope</code></td><td>Key thiếu quyền. Cấp key có scope <code class="inline">read/generate/workspace</code>.</td></tr>
-          <tr><td><code class="inline">403 untrusted_origin/host</code></td><td>Gọi từ web nguồn khác bị chặn. Khai báo <code class="inline">MEMUSE_ALLOWED_ORIGINS</code> trước khi khởi động.</td></tr>
-          <tr><td><code class="inline">429 SAFETY_QUEUE_FULL</code></td><td>Hàng đợi đầy. Chờ theo <code class="inline">Retry-After</code>, dùng <code class="inline">account:"auto"</code>.</td></tr>
-          <tr><td><code class="inline">429 ACCOUNT_ALREADY_GENERATING</code></td><td>Account đang bận (≤1 job/acc). Để <code class="inline">auto</code> chọn acc rảnh.</td></tr>
-          <tr><td><code class="inline">PROVIDER_ERROR</code></td><td>Đọc <code class="inline">error.message</code>. Nếu bị từ chối nội dung → sửa prompt, đừng gửi lại y nguyên.</td></tr>
-          <tr><td><code class="inline">CHECKPOINT</code></td><td>Muse đòi xác minh. Dừng &amp; xử lý thủ công, không tự vượt.</td></tr>
-          <tr><td>Giao diện cũ sau khi cập nhật</td><td>Nhấn <b>Ctrl+F5</b> để nạp lại CSS/JS mới.</td></tr>
+          <tr><td><code class="inline">401 invalid_api_key</code></td><td>Khoá thiếu, sai hoặc đã thu hồi. Tạo khoá mới ở trang API &amp; Agent.</td></tr>
+          <tr><td><code class="inline">403 insufficient_scope</code></td><td data-i18n-html>Khoá thiếu quyền. Tạo khoá có quyền <code class="inline">generate</code>.</td></tr>
+          <tr><td><code class="inline">403 untrusted_origin/host</code></td><td data-i18n-html>Trang web lạ bị chặn. Nếu là trang của bạn, khai báo <code class="inline">MEMUSE_ALLOWED_ORIGINS</code> trước khi mở MeMuse.</td></tr>
+          <tr><td><code class="inline">429 SAFETY_QUEUE_FULL</code></td><td data-i18n-html>Hàng chờ đầy. Chờ theo <code class="inline">Retry-After</code> rồi gửi lại.</td></tr>
+          <tr><td><code class="inline">429 ACCOUNT_ALREADY_GENERATING</code></td><td data-i18n-html>Tài khoản đang bận. Đặt <code class="inline">account</code> là <code class="inline">auto</code> để chọn tài khoản rảnh.</td></tr>
+          <tr><td><code class="inline">PROVIDER_ERROR</code></td><td data-i18n-html>Đọc <code class="inline">error.message</code>. Nếu bị từ chối nội dung thì sửa mô tả, đừng gửi lại y nguyên.</td></tr>
+          <tr><td><code class="inline">CHECKPOINT</code></td><td>Muse đòi xác minh. Dừng lại và tự xác minh.</td></tr>
+          <tr><td>Giao diện trông cũ sau khi cập nhật</td><td data-i18n-html>Nhấn <b>Ctrl+F5</b>.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <p class="muted" style="margin-top:20px; text-align:center">MeMuse — All-in-One Studio &amp; OpenAI/MCP Gateway · chạy local, zero-dependency.</p>
+    <p class="muted">MeMuse chạy trên máy bạn, không liên kết với Meta hay Muse.</p>
   </main>
 
-  <script src="/theme.js" defer></script>
-  <script src="/store-link.js" defer></script>
-  <script>
-  (function () {
-    var EL = document.getElementById("checklist");
-    function row(state, title, sub, val) {
-      return '<div class="chk-item"><span class="chk-dot ' + state + '"></span>' +
-             '<div class="ci-main"><div class="ci-title">' + title + '</div>' +
-             (sub ? '<div class="ci-sub">' + sub + '</div>' : '') + '</div>' +
-             (val != null ? '<div class="ci-val">' + val + '</div>' : '') + '</div>';
-    }
-    async function j(u) { var r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
-
-    async function run() {
-      EL.innerHTML = row("", "Đang đọc server…", "", "");
-      var out = [];
-      try {
-        var h = await j("/healthz");
-        document.getElementById("pill-ver").textContent = "v" + (h.version || "?") + " · " + (h.reposIntegrated || "?") + " repo";
-        out.push(row("ok", "Server MeMuse đang chạy", "version " + h.version + " · " + h.countryPortsTotal + " proxy đã nhập", "ONLINE"));
-      } catch (e) {
-        EL.innerHTML = row("bad", "Chưa kết nối được server", "Hãy chạy 1-CLICK-MEMUSE.bat rồi bấm “Kiểm lại”.", "OFFLINE");
-        return;
-      }
-      try {
-        var s = await j("/v1/status");
-        var acc = s.accounts || {};
-        var ready = acc.ready || 0;
-        out.push(row(ready > 0 ? "ok" : "bad",
-          "Tài khoản sẵn sàng tạo media",
-          ready > 0 ? (acc.total + " acc · " + acc.busy + " đang bận") : "Chưa có tài khoản sẵn sàng: mở trang Tài khoản để đăng nhập",
-          ready + " ready"));
-        var caps = s.capabilities || {};
-        var okCaps = Object.keys(caps).filter(function (k) { return caps[k]; }).length;
-        out.push(row(okCaps > 0 ? "ok" : "warn", "Năng lực sinh (image/video/chat/extend)",
-          "video_from_text, image_from_text, chat, extend…", okCaps + " bật"));
-      } catch (e) { out.push(row("warn", "Không đọc được /v1/status", String(e), "")); }
-      try {
-        var sl = await j("/api/safety-limits");
-        var free = sl.available_slots;
-        out.push(row(free > 0 ? "ok" : "warn", "Slot tạo media còn trống",
-          "đang chạy " + sl.active_running + "/" + sl.max_global_concurrent + " · hàng đợi " + sl.waiting_queue_depth,
-          free + " slot"));
-      } catch (e) { out.push(row("warn", "Không đọc được safety-limits", String(e), "")); }
-      try {
-        var ap = await j("/api/approval/status");
-        out.push(row(ap.pinConfigured ? "ok" : "warn", "PIN duyệt (Zero-Trust) cho agent",
-          ap.pinConfigured ? "Đã đặt PIN" : "Chưa đặt — vào tab Agent Link đặt PIN ≥ 6 ký tự", ap.pinConfigured ? "ĐÃ ĐẶT" : "CHƯA"));
-      } catch (e) {
-        out.push(row("warn", "Panel duyệt PIN chưa sẵn", "Route /api/approval/status chưa phản hồi (server có thể cần khởi động lại để nạp bản mới).", "—"));
-      }
-      EL.innerHTML = out.join("");
-    }
-    document.getElementById("btn-recheck").onclick = run;
-    run();
-  })();
-  </script>
+  <script src="/i18n-dict.js" defer></script>
+  <script src="/i18n.js" defer></script>
+  <script src="/shell.js" defer></script>
+  <script src="/update-chip.js" defer></script>
+  <script src="/guide.js" defer></script>
 </body>
 </html>

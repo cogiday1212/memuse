@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { MeMuseDB } from "./src/db.mjs";
 import { CSLSRagEngine } from "./src/csls-rag.mjs";
 import { analyzeQuantSeries, computeRiskParityWeights, rankMusePoolQuant } from "./src/quant-risk.mjs";
-import { MuseGateway, locateFfmpeg, preparePromptWithDirectGuard } from "./src/muse-gateway.mjs";
+import { MuseGateway, locateFfmpeg, muse4aiFallbackEnabled, preparePromptWithDirectGuard } from "./src/muse-gateway.mjs";
 import { MuseEmployeeService } from "./src/muse-employees.mjs";
 import { MusicStudio } from "./src/music-studio.mjs";
 import {
@@ -36,6 +36,7 @@ import { REPO_MATRIX_17 } from "./src/repo-matrix.mjs";
 import { CountryProxyLoginPool } from "./src/proxy-login-pool.mjs";
 import { KameleoBridge } from "./src/kameleo-bridge.mjs";
 import { MEMUSE_VERSION } from "./src/version.mjs";
+import { Autostart } from "./src/autostart.mjs";
 import { AppUpdater } from "./src/updater.mjs";
 import { readSmvInboxMessagesViaApi } from "./src/smvmail.mjs";
 import {
@@ -99,7 +100,7 @@ export function createMeMuseApp({
   const updater = new AppUpdater({ currentVersion: MEMUSE_VERSION, log: (event, detail) => db.log("app", event, detail) });
   // Names this data folder, so a newer MeMuse.exe can only ask the copy that owns the same data to step aside.
   const homeId = homeIdOf(dataDir);
-  const hooks = { onShutdownRequest: null };
+  const hooks = { onShutdownRequest: null, autostart: null };
 
   // Seed 20-engine architectural blueprints + MUSE_MANUAL measured specs into CSLS Multilingual RAG
   if (rag.docs.length < REPO_MATRIX_17.length + 1) {
@@ -916,6 +917,18 @@ export function createMeMuseApp({
         return sendJson(res, 202, updater.status());
       }
 
+      // --- Start with Windows (MeMuse.exe only) ---
+      if (pathname === "/api/app/autostart" && ["GET", "POST"].includes(req.method)) {
+        if (!isLoopback) return sendJson(res, 403, { ok: false, error: "Loopback 127.0.0.1 only" });
+        if (req.method === "POST") {
+          const body = await readBody(req);
+          if (typeof body.enabled !== "boolean") return sendJson(res, 400, { ok: false, error: "enabled must be true or false" });
+          if (!hooks.autostart?.supported) return sendJson(res, 501, { ok: false, error: "Chỉ bản MeMuse.exe mới tự mở cùng Windows được." });
+          hooks.autostart.set(body.enabled);
+        }
+        return sendJson(res, 200, { ok: true, supported: Boolean(hooks.autostart?.supported), enabled: Boolean(hooks.autostart?.isEnabled()), background: process.env.MEMUSE_SUPERVISED === "1" });
+      }
+
       if (req.method === "GET" && pathname === "/metrics") {
         const prom = link.renderPrometheusMetrics(rag.docs.length);
         res.writeHead(200, { "Content-Type": "text/plain; version=0.0.4; charset=utf-8" });
@@ -1370,6 +1383,7 @@ export function createMeMuseApp({
           version: MEMUSE_VERSION,
           reposIntegrated: REPO_MATRIX_17.length,
           muse4ai: health,
+          muse4aiFallback: muse4aiFallbackEnabled(db),
           kameleo: kameleoStatus,
           ffmpeg: locateFfmpeg(),
           pool: snap.summary || null,
@@ -2162,8 +2176,11 @@ export function createMeMuseApp({
         if ("approvalPin" in body) {
           return sendJson(res, 400, { ok: false, error: "Use POST /api/approval/pin to set or change the PIN" });
         }
+        if ("muse4aiFallback" in body && typeof body.muse4aiFallback !== "boolean") {
+          return sendJson(res, 400, { ok: false, error: "muse4aiFallback must be true or false" });
+        }
         for (const [k, v] of Object.entries(body)) {
-          if (["persona", "muse4ai", "backupLlm", "channels", "requireApiKey", "runtimeMode", "browserPath", "kameleo"].includes(k)) {
+          if (["persona", "muse4ai", "muse4aiFallback", "backupLlm", "channels", "requireApiKey", "runtimeMode", "browserPath", "kameleo"].includes(k)) {
             db.setSetting(k, v);
           }
         }
@@ -2223,17 +2240,25 @@ export function startMeMuseServer({
   };
   // Set by MeMuse.exe: with them the app can replace its own file and start the new one with the same options.
   if (process.env.MEMUSE_EXE_PATH) {
+    let exeArgs = [];
+    try {
+      exeArgs = JSON.parse(process.env.MEMUSE_EXE_ARGS || "[]");
+    } catch {
+      // no options
+    }
+    app.hooks.autostart = new Autostart({ exePath: process.env.MEMUSE_EXE_PATH, home: process.env.MEMUSE_HOME_DIR || process.cwd(), args: exeArgs });
     app.updater.exePath = process.env.MEMUSE_EXE_PATH;
     app.updater.relaunch = (exe) => {
-      let args = [];
-      try {
-        args = JSON.parse(process.env.MEMUSE_EXE_ARGS || "[]");
-      } catch {
-        // start it without options
+      if (process.env.MEMUSE_SUPERVISED === "1") {
+        // Running without a window: the new copy does too, under its own supervisor.
+        const env = { ...process.env };
+        delete env.MEMUSE_SUPERVISED;
+        childProcess.spawn(exe, [...exeArgs, "--background"], { detached: true, stdio: "ignore", windowsHide: true, env }).unref();
+        return;
       }
       // In a console window of its own: a plain detached spawn would leave it running with nothing to see or close.
       const quote = (s) => `"${String(s).replace(/"/g, "")}"`;
-      const line = `start "MeMuse" /D ${quote(path.dirname(exe))} ${quote(exe)} ${args.map((a) => (/[\s&^%]/.test(a) ? quote(a) : a)).join(" ")}`.trim();
+      const line = `start "MeMuse" /D ${quote(path.dirname(exe))} ${quote(exe)} ${exeArgs.map((a) => (/[\s&^%]/.test(a) ? quote(a) : a)).join(" ")}`.trim();
       childProcess.spawn("cmd.exe", ["/d", "/s", "/c", `"${line}"`], { detached: true, stdio: "ignore", windowsHide: true, windowsVerbatimArguments: true }).unref();
     };
   }

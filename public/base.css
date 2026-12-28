@@ -1,0 +1,65 @@
+/* Nền chung của mọi trang MeMuse: màu, nút, thanh bên trái, đầu trang. */
+:root { --bg: #f7f5ef; --bg2: #eceff5; --card: #fffefc; --soft: #efeeea; --line: #e4e2dc; --text: #1b1a17; --muted: #67645d; --ink: #1b1a17; --on-ink: #fff; --blue: #2f5bd8; --blue-bg: #e3e9fb; --ok: #26704c; --ok-bg: #deeee4; --bad: #b3372f; --bad-bg: #fae5e2; --warn: #8a5a00; --warn-bg: #fbeed2; --shadow: 0 8px 26px -14px rgba(40, 36, 24, .28); color-scheme: light; }
+.dark { --bg: #161613; --bg2: #1a1c22; --card: #22221f; --soft: #2f2f2b; --line: #3a3a35; --text: #f3f1ea; --muted: #aba79c; --ink: #f3f1ea; --on-ink: #1b1a17; --blue: #9db5ff; --blue-bg: #28345c; --ok: #8bd6ae; --ok-bg: #1f3d2d; --bad: #ff9d94; --bad-bg: #4a2522; --warn: #f3c877; --warn-bg: #45351a; --shadow: 0 8px 26px -14px #000; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-columns: 264px minmax(0, 1fr); background: linear-gradient(120deg, var(--bg) 45%, var(--bg2)); color: var(--text); font: 400 14.5px/1.5 "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.side { margin: 12px 0 12px 12px; padding: 18px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; padding: 0 10px 16px; }
+.mark { width: 28px; height: 28px; border-radius: 9px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-weight: 800; }
+nav { display: grid; gap: 3px; }
+nav a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; color: var(--muted); text-decoration: none; }
+nav a:hover { color: var(--text); background: var(--soft); }
+nav a[aria-current] { color: var(--text); font-weight: 600; background: var(--soft); }
+nav .n { margin-left: auto; background: var(--line); color: var(--text); border-radius: 99px; padding: 0 9px; font-size: 12px; font-weight: 600; }
+.side-pool { border-top: 1px solid var(--line); margin: 18px 10px 0; padding-top: 14px; }
+.side-pool h2 { font-size: 12.5px; font-weight: 500; color: var(--muted); margin: 0 0 10px; }
+.pool { display: flex; gap: 10px; align-items: baseline; }
+.pool b { display: block; font-weight: 600; }
+.pool small { color: var(--muted); font-size: 12.5px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: var(--ok); } .dot.busy { background: var(--blue); } .dot.bad { background: var(--bad); }
+.side-mode { margin: auto 10px 0; align-self: flex-start; }
+.side-lang { margin: 10px 10px 0; align-self: flex-start; padding: 5px 10px; font-size: 13px; }
+.side-update { display: grid; gap: 6px; margin: 12px 10px 0; font-size: 12.5px; color: var(--muted); }
+.side-update b { color: var(--text); font-weight: 600; font-size: 13.5px; }
+.side-update .btn { padding: 6px 12px; font-size: 13px; }
+.side-update .err { margin: 0; max-height: none; }
+.side-store { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; border-radius: 16px; background: var(--soft); color: var(--text); text-decoration: none; }
+.side-store:hover { background: var(--line); }
+.side-store b { display: block; font-weight: 600; line-height: 1.3; }
+.side-store small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+
+.seg { display: inline-flex; background: var(--soft); border-radius: 99px; padding: 4px; }
+.seg button { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 5px 13px; border-radius: 99px; color: var(--muted); white-space: nowrap; }
+.seg button.on { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 13px; font-weight: 500; }
+.chip.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+select.chip option { background: var(--card); color: var(--text); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 15px; font-weight: 500; text-decoration: none; color: var(--text); white-space: nowrap; }
+.btn:hover:not(:disabled) { background: var(--soft); }
+.btn.black { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.btn.black:hover:not(:disabled) { background: var(--ink); opacity: .86; }
+.btn.plain { border-color: transparent; background: none; }
+
+main { min-width: 0; min-height: 0; position: relative; }
+.view { height: 100%; padding: 26px 26px 20px; overflow: auto; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+h1 { font-size: 27px; line-height: 1.2; margin: 0; letter-spacing: -.02em; }
+.head p { margin: 5px 0 0; color: var(--muted); }
+
+@media (max-width: 860px) {
+  body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .side { margin: 8px 8px 0; padding: 6px; border-radius: 18px; flex-direction: row; overflow-x: auto; }
+  .logo, .side-pool, .side-mode, .side-lang, .side-update, .side-store small { display: none; }
+  .side-store { margin: 0 0 0 3px; padding: 8px 11px; gap: 7px; font-size: 13.5px; white-space: nowrap; }
+  nav { display: flex; } nav a { padding: 8px 11px; gap: 7px; font-size: 13.5px; white-space: nowrap; }
+  .view { padding: 16px 12px; }
+}

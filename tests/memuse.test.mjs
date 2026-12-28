@@ -1355,4 +1355,37 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       assert.equal(g.getSafetyLimits().maxGlobalConcurrent, before.maxGlobalConcurrent);
     }
   });
+
+  await t.test("39. The error report explains failures without giving anything private away", async () => {
+    const db = app.db.db, now = app.db.now();
+    const secrets = ["rosa.private@mail.example", "rosa-private-mail.example", "Pa55-word!", "px.hidden.example", "pxuser77", "pxpass88", "mmk_abc123def456ghi789", "a cat on the moon", "Jane Doe", "203.0.113.9", "eyJhbGciOi12345678901234567890"];
+    db.prepare("INSERT INTO kameleo_profiles (id, alias, email, password, kameleo_profile_id, proxy_key, muse_ready, state, created_at, updated_at) VALUES ('kp_t39', ?, ?, ?, 't39', '', 1, 'ready', ?, ?)").run(secrets[1], secrets[0], secrets[2], now, now);
+    const addJob = db.prepare("INSERT INTO muse_jobs (id, kind, prompt, status, result_text, error_json, created_at, updated_at) VALUES (?, 'video', ?, 'failed', ?, ?, ?, ?)");
+    const reply = "I couldn't finish a cat on the moon — generation failed twice.";
+    addJob.run("t39a", "a cat on the moon", reply, JSON.stringify({ code: "PROVIDER_ERROR", message: reply }), now, now);
+    const technical = [
+      "page.goto: net::ERR_PROXY_CONNECTION_FAILED at https://muse.ai/thread/x?token=eyJhbGciOi12345678901234567890",
+      "connect http://pxuser77:pxpass88@px.hidden.example:8080 failed from 203.0.113.9",
+      "tunnel to px.hidden.example:9000 closed",
+      "ENOENT: no such file, open 'C:\\Users\\Jane Doe\\AppData\\x.json'",
+      "cannot read C:\\Users\\Jane Doe\\AppData\\Local\\MeMuse\\y.json",
+      "Account rosa-private-mail.example (rosa.private@mail.example) wrong password Pa55-word! key mmk_abc123def456ghi789",
+      "Prompt “a cat on the moon” rejected",
+    ];
+    technical.forEach((message, i) => addJob.run("t39b" + i, "a cat on the moon", null, JSON.stringify({ code: "PROVIDER_ERROR", message }), now, now));
+    app.db.log("http", "request.error", "/v1/jobs: No account named rosa-private-mail.example", "error");
+    try {
+      const res = await fetch(`http://127.0.0.1:${app.server.address().port}/api/error-report`);
+      const text = await res.text();
+      assert.equal(res.status, 200, text);
+      for (const s of secrets) assert.ok(!text.toLowerCase().includes(s.toLowerCase()), `leaks ${s}:\n${text}`);
+      assert.match(text, /PROVIDER_FAILED/);
+      assert.match(text, /PROXY_FAILED/);
+      assert.match(text, /ERR_PROXY_CONNECTION_FAILED at https:\/\/muse\.ai\/…/);
+      assert.match(text, /No account named <ẩn>/);
+    } finally {
+      db.prepare("DELETE FROM muse_jobs WHERE id LIKE 't39%'").run();
+      db.prepare("DELETE FROM kameleo_profiles WHERE id = 'kp_t39'").run();
+    }
+  });
 });

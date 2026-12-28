@@ -60,6 +60,7 @@ const ADMIN_ROUTES = [
   /^\/api\/approval\//,
   /^\/api\/app\//,
   /^\/api\/logs$/,
+  /^\/api\/error-report$/,
   /^\/api\/smvmail\//,
   /^\/api\/channels\/notify$/,
   /^\/api\/kameleo\/export-team-pack$/,

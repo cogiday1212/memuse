@@ -176,6 +176,8 @@ No key is needed on the same PC. The agent guide is in [`skill/memuse`](../skill
 
 ## 9. Troubleshooting
 
+Not in the table? Open **Settings → Something wrong? → Create report**, read it, press **Download .txt** and send the file to whoever helps you. It leaves out passwords, cookies, keys, emails, proxies and prompts, and MeMuse never sends it by itself.
+
 | You see | What to do |
 | --- | --- |
 | "Windows protected your PC" | Click **More info → Run anyway**. It is the warning for files that are not code-signed. |

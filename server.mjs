@@ -36,6 +36,7 @@ import { REPO_MATRIX_17 } from "./src/repo-matrix.mjs";
 import { CountryProxyLoginPool } from "./src/proxy-login-pool.mjs";
 import { KameleoBridge } from "./src/kameleo-bridge.mjs";
 import { MEMUSE_VERSION } from "./src/version.mjs";
+import { buildErrorReport } from "./src/error-report.mjs";
 import { Autostart } from "./src/autostart.mjs";
 import { AppUpdater } from "./src/updater.mjs";
 import { readSmvInboxMessagesViaApi } from "./src/smvmail.mjs";
@@ -2231,6 +2232,20 @@ export function createMeMuseApp({
 
       if (req.method === "GET" && pathname === "/api/logs") {
         return sendJson(res, 200, { items: db.getLogs(100) });
+      }
+
+      if (req.method === "GET" && pathname === "/api/error-report") {
+        if (!isLoopback) return sendJson(res, 403, { error: "Loopback 127.0.0.1 only" });
+        const text = buildErrorReport({
+          db: db.db,
+          version: MEMUSE_VERSION,
+          status: await kameleo.getStatus().catch(() => ({})),
+          governor: gateway.getSafetyGovernorStatus(),
+          accounts: gateway.listAccounts().accounts || [],
+          importReport: kameleo.getImportReport(),
+        });
+        res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Content-Length": Buffer.byteLength(text), "Cache-Control": "no-store" });
+        return res.end(text);
       }
 
       // --- Static Output & Public Studio Files ---

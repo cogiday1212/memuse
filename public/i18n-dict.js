@@ -6,6 +6,12 @@
 window.MEMUSE_DICT = (() => {
   const rows = [
     // ----- Giao diện gọn: Cài đặt, Tài khoản, các trang phụ -----
+    ["Gặp lỗi?", "Something wrong?", "遇到问题？", "問題が起きましたか？"],
+    ["Báo lỗi", "Error report", "错误报告", "エラーレポート"],
+    ["Tạo file để gửi người hỗ trợ. MeMuse không tự gửi đi đâu.", "Creates a file for whoever helps you. MeMuse never sends it anywhere.", "生成文件发给协助你的人。MeMuse 不会自动发送。", "サポート担当者に渡すファイルを作ります。MeMuse が自動で送ることはありません。"],
+    ["Tạo báo lỗi", "Create report", "生成报告", "レポートを作成"],
+    ["Nội dung báo lỗi", "Error report text", "错误报告内容", "エラーレポートの内容"],
+    ["Đã bỏ mật khẩu, cookie, key, email, proxy và mô tả video. Hãy đọc lại trước khi gửi.", "Passwords, cookies, keys, emails, proxies and prompts are left out. Read it before you send it.", "已去除密码、Cookie、密钥、邮箱、代理和提示词。发送前请先看一遍。", "パスワード、Cookie、キー、メール、プロキシ、プロンプトは含まれません。送る前に内容を確認してください。"],
     ["Hết hạn phiên đăng nhập Muse (2x liên tiếp) — cần re-login", "The Muse sign-in has expired. Sign in again.", "Muse 登录已过期，请重新登录。", "Muse のログイン期限が切れました。もう一度ログインしてください。"],
     ["1. Tạo khoá", "1. Create a key", "1. 创建密钥", "1. キーを作成"],
     ["2. Gắn vào công cụ", "2. Add it to your tool", "2. 添加到你的工具", "2. ツールに設定"],

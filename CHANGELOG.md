@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.4 — 2026-12-29
+
+- **Cài đặt → Gặp lỗi? → Tạo báo lỗi:** tạo file .txt để gửi người hỗ trợ. File bỏ mật khẩu, cookie, key, email, proxy và mô tả video; MeMuse không tự gửi đi đâu.
+
 ## 1.12.3 — 2026-12-29
 
 - Chia đều số lượt chạy cùng lúc cho các bên đang dùng (mỗi key ở mỗi máy là một bên): giới hạn 12 thì 2 bên mỗi bên 6, 3 bên mỗi bên 4. Một bên dùng thì được cả 12. Hàng chờ cũng chia đều.

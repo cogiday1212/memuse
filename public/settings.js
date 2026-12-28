@@ -77,5 +77,25 @@
     e.target.disabled = false;
   });
 
+  $("btn-report").addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    try {
+      const res = await fetch("/api/error-report");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      $("report-text").value = await res.text();
+      $("report-box").hidden = false;
+    } catch (err) {
+      toast(`Lỗi: ${err.message}`, true);
+    }
+    e.target.disabled = false;
+  });
+  $("btn-report-save").addEventListener("click", () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob(["\ufeff", $("report-text").value], { type: "text/plain;charset=utf-8" }));
+    link.download = "memuse-bao-loi.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+
   for (const load of [loadAutostart, loadParallel, loadBrowser, loadProxies, loadFallback]) load().catch((e) => toast(`Lỗi: ${e.message}`, true));
 })();

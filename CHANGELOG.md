@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.1 — 2026-12-28
+
+### Sửa
+
+- Dùng Kameleo: sau khi MeMuse khởi động lại, trình duyệt còn mở từ lần trước giữ cổng proxy đã đóng nên lượt tạo báo `ERR_PROXY_CONNECTION_FAILED`. Giờ MeMuse tự mở lại trình duyệt đó với cổng đúng, và lượt đang chạy dở được nối tiếp.
+
 ## 1.11.0 — 2026-12-28
 
 ### Thay đổi

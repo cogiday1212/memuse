@@ -1185,4 +1185,24 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       app.db.db.prepare("DELETE FROM kameleo_profiles WHERE id = 'kp-cancel'").run();
     }
   });
+
+  await t.test("34. A browser left open with a dead tunnel port is restarted on the current one", async () => {
+    const nm = app.kameleo.noiseManager, prev = app.kameleo._kFetch;
+    const run = async (state, port) => {
+      const calls = [];
+      app.kameleo._kFetch = async (url, o = {}) => {
+        calls.push(`${o.method || "GET"} ${url.split("/").slice(3).join("/")}${o.body ? o.body.proxy.extra.port : ""}`.trim());
+        return { ok: true, data: { status: { lifetimeState: state }, proxy: { value: "http", extra: { host: "127.0.0.1", port } } } };
+      };
+      await nm._alignProfileProxy("p1", 5001);
+      return calls;
+    };
+    try {
+      assert.deepEqual(await run("running", 4000), ["GET", "POST stop", "PUT 5001"]);
+      assert.deepEqual(await run("running", 5001), ["GET"]);
+      assert.deepEqual(await run("terminated", 4000), ["GET", "PUT 5001"]);
+    } finally {
+      app.kameleo._kFetch = prev;
+    }
+  });
 });

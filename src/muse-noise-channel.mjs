@@ -1852,14 +1852,7 @@ export class MuseNoiseChannelManager {
       if (!tunnel?.localPort) {
         throw Object.assign(new Error("Proxy tunnel missing — refusing DIRECT egress"), { code: "PROXY_FAILED", notStarted: true, noUiFallback: true });
       }
-      const rem = await this.bridge._kFetch(`/profiles/${encodeURIComponent(row.kameleo_profile_id)}`).catch(() => ({ ok: false }));
-      if (rem.ok && rem.data?.status?.lifetimeState !== "running") {
-        await this.bridge._kFetch(`/profiles/${encodeURIComponent(row.kameleo_profile_id)}`, {
-          method: "PUT",
-          body: { proxy: { value: "http", extra: { host: "127.0.0.1", port: tunnel.localPort } } },
-          timeoutMs: 6000,
-        }).catch(() => {});
-      }
+      await this._alignProfileProxy(row.kameleo_profile_id, tunnel.localPort);
     }
 
     const startRes = await this.bridge._startProfileInternal(row.kameleo_profile_id, { headless });
@@ -1950,6 +1943,24 @@ export class MuseNoiseChannelManager {
       }
       throw err;
     }
+  }
+
+  // A browser left open by an earlier MeMuse process still points at that process's tunnel port,
+  // which is gone. Close it so it starts again with the current port.
+  async _alignProfileProxy(kid, localPort) {
+    const url = `/profiles/${encodeURIComponent(kid)}`;
+    const rem = await this.bridge._kFetch(url).catch(() => ({ ok: false }));
+    if (!rem.ok) return;
+    if (rem.data?.status?.lifetimeState === "running") {
+      const px = rem.data?.proxy?.extra;
+      if (!px?.port || (px.host === "127.0.0.1" && Number(px.port) === Number(localPort))) return;
+      await this.bridge._kFetch(`${url}/stop`, { method: "POST", timeoutMs: 15000 }).catch(() => {});
+    }
+    await this.bridge._kFetch(url, {
+      method: "PUT",
+      body: { proxy: { value: "http", extra: { host: "127.0.0.1", port: localPort } } },
+      timeoutMs: 6000,
+    }).catch(() => {});
   }
 
   async cancelTurn(alias, sessionId) {

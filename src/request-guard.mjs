@@ -1,0 +1,76 @@
+/**
+ * HTTP request guard: blocks foreign websites / DNS rebinding, and maps API-key scopes to routes.
+ *
+ * Extra trusted values (comma separated):
+ *   MEMUSE_ALLOWED_ORIGINS=http://192.168.1.50:3000
+ *   MEMUSE_ALLOWED_HOSTS=memuse.lan
+ */
+import net from "node:net";
+import os from "node:os";
+
+const splitEnv = (value) =>
+  String(value || "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+function parseHostname(hostHeader) {
+  try {
+    return new URL(`http://${hostHeader}`).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+/** Returns `{ allowed, reason, corsOrigin }`. `corsOrigin` is set only for explicitly trusted origins. */
+export function checkRequestSource(headers, pathname, env = process.env) {
+  const host = String(headers.host || "").toLowerCase();
+  const hostname = parseHostname(host);
+  const machine = os.hostname().toLowerCase();
+  // DNS rebinding needs a domain name, so IP literals and this machine's own names are safe.
+  const hostOk =
+    net.isIP(hostname) !== 0 ||
+    ["localhost", machine, `${machine}.local`, ...splitEnv(env.MEMUSE_ALLOWED_HOSTS)].includes(hostname);
+  if (!hostOk) return { allowed: false, reason: "untrusted_host" };
+
+  const origin = String(headers.origin || "").toLowerCase();
+  if (origin) {
+    if (origin === `http://${host}` || origin === `https://${host}`) return { allowed: true };
+    if (splitEnv(env.MEMUSE_ALLOWED_ORIGINS).includes(origin)) return { allowed: true, corsOrigin: headers.origin };
+    return { allowed: false, reason: "untrusted_origin" };
+  }
+
+  // Browsers omit Origin on plain cross-site GETs (<img>, links) but still send Sec-Fetch-Site.
+  const isMediaFile = /^\/v1\/assets\/[^/]+\/content$/.test(pathname) || pathname.startsWith("/output/");
+  const isProtected = /^\/(?:v1|api|mcp|metrics)(?:\/|$)/.test(pathname);
+  if (headers["sec-fetch-site"] === "cross-site" && isProtected && !isMediaFile) {
+    return { allowed: false, reason: "cross_site_request" };
+  }
+  return { allowed: true };
+}
+
+const ADMIN_ROUTES = [
+  /^\/api\/link\/tokens(?:\/|$)/,
+  /^\/api\/settings$/,
+  /^\/api\/accounts\/bulk-action$/,
+  /^\/api\/agent-setup\/access$/,
+  /^\/api\/agent-setup\/install-claude-skill$/,
+  /^\/api\/approval\//,
+  /^\/api\/kameleo\/export-team-pack$/,
+  /^\/api\/proxies171\/export-local$/,
+];
+
+/** Returns null when the key's scopes allow the route, otherwise the reason. */
+export function denyReasonForScopes(scopes, method, pathname) {
+  if (scopes.includes("admin") || scopes.includes("*")) return null;
+  const isRead = method === "GET" || method === "HEAD";
+  const isAdminRoute =
+    ADMIN_ROUTES.some((re) => re.test(pathname)) ||
+    (!isRead && pathname === "/api/safety-limits") ||
+    (method === "DELETE" && /^\/v1\/accounts\//.test(pathname));
+  if (isAdminRoute) return "Admin scope required";
+  if (!isRead && !["generate", "chat", "mcp"].some((s) => scopes.includes(s))) {
+    return "Write scope (generate/chat/mcp) required";
+  }
+  return null;
+}

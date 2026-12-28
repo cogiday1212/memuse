@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeMuse — Hướng Dẫn Dùng</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .guide { max-width: 1040px; margin: 0 auto; padding: 16px 20px 64px; }
+    .guide .card { margin-top: 14px; }
+    .guide h2 { font: 800 19px "Plus Jakarta Sans", sans-serif; letter-spacing: -.02em; margin: 26px 0 2px; }
+    .guide h2:first-child { margin-top: 6px; }
+    .guide p, .guide li { color: var(--text); }
+    .guide .muted { color: var(--muted); }
+    .steps { counter-reset: s; list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 10px; }
+    .steps li { counter-increment: s; position: relative; padding: 12px 14px 12px 50px; background: var(--chip); border: 1px solid var(--line); border-radius: 12px; }
+    .steps li::before { content: counter(s); position: absolute; left: 12px; top: 11px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font: 800 13px "Plus Jakarta Sans"; color: #fff; background: linear-gradient(135deg, var(--acc), var(--acc2)); }
+    .chk-list { display: grid; gap: 8px; margin-top: 4px; }
+    .chk-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--chip); border: 1px solid var(--line); border-radius: 12px; }
+    .chk-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+    .chk-dot.ok { background: var(--ok); }
+    .chk-dot.warn { background: var(--warnT); }
+    .chk-dot.bad { background: var(--bad); }
+    .chk-item .ci-main { flex: 1; min-width: 0; }
+    .chk-item .ci-title { font-weight: 600; }
+    .chk-item .ci-sub { font-size: 12px; color: var(--muted); }
+    .chk-item .ci-val { font: 700 13px "JetBrains Mono", monospace; white-space: nowrap; }
+    .kv { display: grid; grid-template-columns: 170px 1fr; gap: 6px 14px; margin-top: 6px; }
+    .kv dt { color: var(--muted); font-size: 12.5px; }
+    .kv dd { margin: 0; font-family: "JetBrains Mono", monospace; font-size: 12.5px; word-break: break-all; }
+    .guide table { margin-top: 8px; }
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 6px; }
+    .tabguide { display: grid; gap: 7px; margin-top: 4px; }
+    .tabguide div { padding: 9px 12px; background: var(--chip); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+    .tabguide b { color: var(--acc); }
+    code.inline { background: var(--chip); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-family: "JetBrains Mono", monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>⚡ MeMuse</span>
+      <span class="brand-badge">Hướng Dẫn</span>
+    </div>
+    <div class="pills">
+      <span id="pill-ver" class="pill">v… · đang đọc</span>
+      <a class="btn btn-primary" href="/" style="text-decoration:none">← Về Studio</a>
+    </div>
+  </header>
+
+  <main class="guide">
+
+    <div class="card">
+      <h3><span>✅ MeMuse đã sẵn sàng chạy chưa?</span><button class="btn" id="btn-recheck" style="height:30px">↻ Kiểm lại</button></h3>
+      <p class="muted" style="margin-top:0">Checklist này đọc trực tiếp từ server đang chạy. Xanh = ổn, vàng = nên xử lý, đỏ = cần sửa.</p>
+      <div class="chk-list" id="checklist">
+        <div class="chk-item"><span class="chk-dot"></span><div class="ci-main"><div class="ci-title">Đang kết nối tới server…</div></div></div>
+      </div>
+    </div>
+
+    <h2>🚀 Bắt đầu trong 3 bước</h2>
+    <div class="card">
+      <ol class="steps">
+        <li><b>Mở MeMuse.</b> Bấm đúp <code class="inline">MeMuse.exe</code> (không cần cài gì thêm). Trình duyệt tự mở <code class="inline">http://127.0.0.1:47899</code>. Chạy từ mã nguồn: <code class="inline">node server.mjs</code> (Node ≥ 22.5).</li>
+        <li><b>Đăng nhập tài khoản Muse của bạn.</b> Ở trang chính, mở tab <i>Đăng Nhập</i> rồi bấm <b>Mở Trình Duyệt Đăng Nhập Muse</b>: một cửa sổ Chrome/Edge hiện ra, bạn đăng nhập như bình thường, MeMuse tự lưu phiên và đóng cửa sổ. Cần ít nhất <b>1 account "ready"</b> thì mới tạo được media. Nhiều tài khoản thì quản lý ở <a href="/accounts">👥 Quản Lý Acc</a>.</li>
+        <li><b>Tạo thử 1 video.</b> Mở <a href="/studio.html">🎬 Tạo Video</a>, nhập mô tả, thêm ảnh tham chiếu nếu có, rồi bấm <b>Tạo video</b>. Khi xong bạn xem, tải về hoặc kéo dài ngay trên trang. Luôn thử 1 bản trước khi chạy lô lớn.</li>
+      </ol>
+    </div>
+
+    <h2>🎛️ Dùng từ giao diện</h2>
+    <div class="card">
+      <div class="tabguide">
+        <div><b>Tổng Quan &amp; Pool</b> — sức khỏe hệ thống, điểm Quant từng account, slot còn trống, kết nối nhanh key.</div>
+        <div><b>Đăng Nhập</b> — đăng nhập tài khoản Muse bằng Chrome/Edge có sẵn, nhập proxy riêng nếu cần (≤3 acc/proxy), gen song song.</div>
+        <div><b>Gateway &amp; Chat</b> — tạo <b>video/ảnh</b> (gửi <code class="inline">/v1/jobs</code>), <b>chat</b> với Muse, xem trước prompt, research diện rộng.</div>
+        <div><b>Music 5-Track</b> — soạn nhạc 5 lớp + ducking; xem pianoroll.</div>
+        <div><b>Avatar Flow</b> — plan cảnh, pose-align, lip-sync, mux ra video nhân vật.</div>
+        <div><b>Agent Link &amp; Duyệt Zero-Trust</b> — cấp token cho agent, giao task, <b>duyệt bằng PIN</b> (bạn tự đặt, tối thiểu 6 ký tự).</div>
+        <div><b>CSLS RAG &amp; Trí Nhớ</b> — đánh index, tìm kiếm đa ngữ, bộ nhớ dự án.</div>
+        <div><b>Quant Risk &amp; 17 Repo</b> — chấm rủi ro/tỉ trọng account, ma trận repo đã chưng cất.</div>
+      </div>
+      <p class="muted" style="margin-top:12px">💡 Góc phải thanh trên có bộ đổi <b>theme</b> (Graphite · Liquid · Tech Dark · Warm Stone) + sáng/tối + màu nhấn — lựa chọn được nhớ riêng theo trình duyệt.</p>
+    </div>
+
+    <h2>🔌 Kết nối API (OpenAI / Anthropic / MCP)</h2>
+    <div class="card">
+      <p style="margin-top:0">MeMuse là cổng tương thích chuẩn. Trỏ công cụ của bạn (Codex, Claude, SDK OpenAI…) vào:</p>
+      <dl class="kv">
+        <dt>OpenAI Base URL</dt><dd>http://127.0.0.1:47899/v1</dd>
+        <dt>Anthropic Messages</dt><dd>http://127.0.0.1:47899/v1/messages</dd>
+        <dt>MCP endpoint</dt><dd>http://127.0.0.1:47899/mcp</dd>
+        <dt>Tạo job (native)</dt><dd>POST /v1/jobs · {"kind":"video|image|chat","prompt":"…","account":"auto","request_id":"…"}</dd>
+        <dt>Trạng thái job</dt><dd>GET /v1/jobs/{id}?wait=50</dd>
+        <dt>OpenAPI schema</dt><dd>http://127.0.0.1:47899/v1/openapi.json</dd>
+      </dl>
+      <p class="muted" style="margin-top:10px">⚠️ Luôn đặt <code class="inline">request_id</code> riêng &amp; ổn định cho từng shot — gửi lại cùng ID sẽ trả job cũ (chống gửi đúp). Prompt video/ảnh bị cắt ở 4.000 ký tự, chat 32.000.</p>
+    </div>
+
+    <h2>🌐 Dùng trong mạng LAN (nhiều máy)</h2>
+    <div class="card">
+      <ol class="steps">
+        <li><b>Bật chia sẻ LAN.</b> Chạy <code class="inline">MeMuse.exe --lan</code> (hoặc <code class="inline">1-CLICK-START-LAN.bat</code>), rồi chạy <code class="inline">1-CLICK-OPEN-FIREWALL-47899.bat</code> một lần (xin quyền Admin, chỉ mở TCP 47899 cho mạng Private). Mặc định MeMuse chỉ nghe trên máy này.</li>
+        <li><b>Máy khác truy cập</b> <code class="inline">http://&lt;IP-máy-chủ&gt;:47899</code>. Trong LAN <b>bắt buộc API key</b>.</li>
+        <li><b>Gửi key</b> qua header <code class="inline">Authorization: Bearer mmk_…</code> hoặc <code class="inline">x-api-key: mmk_…</code>. Cấp/thu hồi key ở tab <i>Agent Link</i>.</li>
+      </ol>
+      <p class="muted" style="margin-top:10px">🔒 File <code class="inline">data/memuse.sqlite</code> chứa mật khẩu &amp; cookie dạng thô — <b>không</b> chia sẻ, không commit <code class="inline">data/</code> và <code class="inline">output/</code>.</p>
+    </div>
+
+    <h2>🩺 Lỗi thường gặp</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th>Dấu hiệu</th><th>Cách xử lý</th></tr></thead>
+        <tbody>
+          <tr><td><code class="inline">401 invalid_api_key</code></td><td>Key thiếu/sai/đã thu hồi. Cấp key mới ở tab Agent Link.</td></tr>
+          <tr><td><code class="inline">403 insufficient_scope</code></td><td>Key thiếu quyền. Cấp key có scope <code class="inline">read/generate/workspace</code>.</td></tr>
+          <tr><td><code class="inline">403 untrusted_origin/host</code></td><td>Gọi từ web nguồn khác bị chặn. Khai báo <code class="inline">MEMUSE_ALLOWED_ORIGINS</code> trước khi khởi động.</td></tr>
+          <tr><td><code class="inline">429 SAFETY_QUEUE_FULL</code></td><td>Hàng đợi đầy. Chờ theo <code class="inline">Retry-After</code>, dùng <code class="inline">account:"auto"</code>.</td></tr>
+          <tr><td><code class="inline">429 ACCOUNT_ALREADY_GENERATING</code></td><td>Account đang bận (≤1 job/acc). Để <code class="inline">auto</code> chọn acc rảnh.</td></tr>
+          <tr><td><code class="inline">PROVIDER_ERROR</code></td><td>Đọc <code class="inline">error.message</code>. Nếu bị từ chối nội dung → sửa prompt, đừng gửi lại y nguyên.</td></tr>
+          <tr><td><code class="inline">CHECKPOINT</code></td><td>Muse đòi xác minh. Dừng &amp; xử lý thủ công, không tự vượt.</td></tr>
+          <tr><td>Giao diện cũ sau khi cập nhật</td><td>Nhấn <b>Ctrl+F5</b> để nạp lại CSS/JS mới.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted" style="margin-top:20px; text-align:center">MeMuse — All-in-One Studio &amp; OpenAI/MCP Gateway · chạy local, zero-dependency.</p>
+  </main>
+
+  <script src="/theme.js" defer></script>
+  <script src="/store-link.js" defer></script>
+  <script>
+  (function () {
+    var EL = document.getElementById("checklist");
+    function row(state, title, sub, val) {
+      return '<div class="chk-item"><span class="chk-dot ' + state + '"></span>' +
+             '<div class="ci-main"><div class="ci-title">' + title + '</div>' +
+             (sub ? '<div class="ci-sub">' + sub + '</div>' : '') + '</div>' +
+             (val != null ? '<div class="ci-val">' + val + '</div>' : '') + '</div>';
+    }
+    async function j(u) { var r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+    async function run() {
+      EL.innerHTML = row("", "Đang đọc server…", "", "");
+      var out = [];
+      try {
+        var h = await j("/healthz");
+        document.getElementById("pill-ver").textContent = "v" + (h.version || "?") + " · " + (h.reposIntegrated || "?") + " repo";
+        out.push(row("ok", "Server MeMuse đang chạy", "version " + h.version + " · " + h.countryPortsTotal + " proxy đã nhập", "ONLINE"));
+      } catch (e) {
+        EL.innerHTML = row("bad", "Chưa kết nối được server", "Hãy chạy 1-CLICK-MEMUSE.bat rồi bấm “Kiểm lại”.", "OFFLINE");
+        return;
+      }
+      try {
+        var s = await j("/v1/status");
+        var acc = s.accounts || {};
+        var ready = acc.ready || 0;
+        out.push(row(ready > 0 ? "ok" : "bad",
+          "Tài khoản sẵn sàng tạo media",
+          ready > 0 ? (acc.total + " acc · " + acc.busy + " đang bận") : "Chưa có acc ready — ở trang chính, mở tab Đăng Nhập để đăng nhập",
+          ready + " ready"));
+        var caps = s.capabilities || {};
+        var okCaps = Object.keys(caps).filter(function (k) { return caps[k]; }).length;
+        out.push(row(okCaps > 0 ? "ok" : "warn", "Năng lực sinh (image/video/chat/extend)",
+          "video_from_text, image_from_text, chat, extend…", okCaps + " bật"));
+      } catch (e) { out.push(row("warn", "Không đọc được /v1/status", String(e), "")); }
+      try {
+        var sl = await j("/api/safety-limits");
+        var free = sl.available_slots;
+        out.push(row(free > 0 ? "ok" : "warn", "Slot tạo media còn trống",
+          "đang chạy " + sl.active_running + "/" + sl.max_global_concurrent + " · hàng đợi " + sl.waiting_queue_depth,
+          free + " slot"));
+      } catch (e) { out.push(row("warn", "Không đọc được safety-limits", String(e), "")); }
+      try {
+        var ap = await j("/api/approval/status");
+        out.push(row(ap.pinConfigured ? "ok" : "warn", "PIN duyệt (Zero-Trust) cho agent",
+          ap.pinConfigured ? "Đã đặt PIN" : "Chưa đặt — vào tab Agent Link đặt PIN ≥ 6 ký tự", ap.pinConfigured ? "ĐÃ ĐẶT" : "CHƯA"));
+      } catch (e) {
+        out.push(row("warn", "Panel duyệt PIN chưa sẵn", "Route /api/approval/status chưa phản hồi (server có thể cần khởi động lại để nạp bản mới).", "—"));
+      }
+      EL.innerHTML = out.join("");
+    }
+    document.getElementById("btn-recheck").onclick = run;
+    run();
+  })();
+  </script>
+</body>
+</html>

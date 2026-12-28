@@ -1,0 +1,15 @@
+# Your accounts, cookies, keys and generated media never belong in git.
+data/
+output/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.muse-profile-*/
+MeMuse.portable
+
+# Build output and local tooling
+dist/
+node_modules/
+*.log
+.env
+.env.*

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeMuse — API &amp; Agent (Muse4AI Style)</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .shell { max-width: 1480px; margin: 0 auto; padding: 16px 20px 64px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 8px 0 10px; }
+    .mode-card {
+      border: 1px solid var(--border);
+      background: #0d121c;
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mode-card:hover { border-color: rgba(56, 189, 248, 0.45); }
+    .mode-card.active { border-color: var(--primary); background: rgba(56, 189, 248, 0.08); }
+    .mode-card input { width: auto; margin-top: 3px; accent-color: var(--primary); }
+    .mode-title { font-weight: 700; font-size: 13px; color: var(--text); }
+    .mode-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .addr-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .addr-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+    }
+    .key-banner {
+      display: none;
+      margin-top: 10px;
+      background: rgba(52, 211, 153, 0.09);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .key-banner.show { display: block; }
+    .key-val {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ok);
+      word-break: break-all;
+      background: #090c12;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 8px 0;
+    }
+    .agent-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .a-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .a-tab:hover { color: var(--text); }
+    .a-tab.active { background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #06111f; border-color: transparent; }
+    .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; }
+    .chip { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); margin-right: 4px; }
+    .chip.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.1); }
+    .chip.err { color: var(--err); border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.1); }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 90; background: #162032; border: 1px solid var(--primary); color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 12.5px; box-shadow: 0 10px 28px rgba(0,0,0,0.45); display: none; max-width: 440px; }
+    .toast.show { display: block; }
+    .toast.err { border-color: var(--err); color: #fecaca; }
+    .chk-inline { width: auto; accent-color: var(--primary); cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a class="btn" href="/" style="text-decoration:none;padding:6px 10px;font-size:12px">← Studio</a>
+      <a class="btn" href="/accounts" style="text-decoration:none;padding:6px 10px;font-size:12px">👥 Quản Lý Acc</a>
+      <span>🔌 API &amp; Agent</span>
+      <span class="brand-badge">MeMuse</span>
+    </div>
+    <div class="pills">
+      <span id="pill-live" class="pill ok">Trực tuyến: --</span>
+      <span id="pill-pool" class="pill">Pool: --</span>
+      <span id="pill-mcp" class="pill ok">MCP: -- tools</span>
+      <button class="btn btn-primary" id="btn-refresh">↻ Làm mới</button>
+    </div>
+  </header>
+
+  <main class="shell stack">
+    <!-- CARD 1: ACCESS SCOPE & ADDRESSES -->
+    <section class="card">
+      <h3>
+        <span>1. Phạm Vi Truy Cập &amp; Địa Chỉ Kết Nối</span>
+        <span id="access-mode-badge" class="chip ok">--</span>
+      </h3>
+      <p class="stat-sub" style="margin:0 0 8px">
+        Cho Claude Code, Cursor, Codex, n8n hoặc agent riêng gọi tạo video/ảnh/chat vào hàng đợi MeMuse — cùng luật an toàn <code>AccountSafetyGovernor</code>.
+      </p>
+
+      <div class="mode-grid">
+        <label class="mode-card" id="card-mode-local">
+          <input type="radio" name="accessMode" value="localhost_only" id="rad-local" />
+          <div>
+            <div class="mode-title">Chỉ máy này (127.0.0.1)</div>
+            <div class="mode-desc">Chỉ chương trình chạy trên chính máy này gọi được. Máy khác trong mạng bị chặn 403 ngay.</div>
+          </div>
+        </label>
+        <label class="mode-card" id="card-mode-lan">
+          <input type="radio" name="accessMode" value="private_network" id="rad-lan" />
+          <div>
+            <div class="mode-title">Mạng riêng (LAN / Tailscale)</div>
+            <div class="mode-desc">Cho máy trong mạng nội bộ gọi tới; máy khác luôn bắt buộc phải có khoá API (<code>mmk_*</code>).</div>
+          </div>
+        </label>
+      </div>
+
+      <div class="row" style="justify-content:space-between;margin-top:6px">
+        <label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--text);cursor:pointer">
+          <input id="chk-require-key" type="checkbox" class="chk-inline" />
+          Bắt buộc khoá API (<code>mmk_*</code>) kể cả khi gọi từ chính máy này (<code>127.0.0.1</code>)
+        </label>
+        <button class="btn btn-primary" id="btn-save-access">💾 Lưu thiết lập truy cập</button>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:12px">
+        <div>
+          <label style="margin-top:0">Địa chỉ kết nối đang mở</label>
+          <div id="addr-list" class="addr-list"></div>
+          <label style="margin-top:10px">Địa chỉ dùng để tạo mẫu cấu hình bên dưới</label>
+          <select id="sel-base-url"></select>
+        </div>
+        <div>
+          <label style="margin-top:0">Mở Windows Firewall (nếu máy LAN khác không vào được — app không tự sửa tường lửa)</label>
+          <pre class="codebox" id="fw-cmd-box" style="max-height:92px">--</pre>
+          <div class="row" style="margin-top:6px">
+            <button class="btn" id="btn-copy-fw">📋 Chép lệnh mở tường lửa</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+        <label style="margin-top:0">Kiểm tra kết nối nhanh (tuỳ chọn dán <code>mmk_...</code> để kiểm tra khoá)</label>
+        <div class="row">
+          <input id="inp-test-key" type="password" placeholder="mmk_... (để trống = kiểm tra máy chủ &amp; pool)" style="flex:1;min-width:240px" />
+          <button class="btn btn-primary" id="btn-test-conn">⚡ Kiểm tra kết nối</button>
+        </div>
+        <pre class="codebox" id="test-conn-out" style="display:none;max-height:140px"></pre>
+      </div>
+    </section>
+
+    <!-- CARD 2: API KEYS -->
+    <section class="card">
+      <h3>
+        <span>2. Khoá API (Mỗi Agent Một Khoá · Chỉ Lưu SHA-256)</span>
+        <span id="key-count-badge" class="chip">--</span>
+      </h3>
+      <p class="stat-sub" style="margin:0 0 8px">
+        Khoá đầy đủ chỉ hiển thị <strong>một lần duy nhất</strong> lúc tạo. Thu hồi là chặn ngay lần gọi kế tiếp.
+      </p>
+
+      <div class="grid grid-3" style="align-items:end">
+        <div>
+          <label>Tên khoá (theo agent)</label>
+          <input id="inp-key-name" placeholder="VD: Claude Code, Cursor, Agent n8n" />
+        </div>
+        <div>
+          <label>Quyền của khoá (Scopes)</label>
+          <select id="sel-key-scope">
+            <option value="read,chat,generate,mcp">Tạo và huỷ (read, chat, generate, mcp)</option>
+            <option value="read">Chỉ xem tình trạng (read)</option>
+            <option value="admin,read,chat,generate,mcp">Toàn quyền Admin (admin, read, chat, generate, mcp)</option>
+          </select>
+        </div>
+        <div>
+          <button class="btn btn-primary" id="btn-create-key" style="width:100%">➕ Tạo khoá API</button>
+        </div>
+      </div>
+
+      <div class="key-banner" id="new-key-banner">
+        <div style="font-weight:700;color:var(--ok);font-size:13px">
+          ✅ Khoá "<span id="new-key-name">--</span>" đã tạo — hãy chép ngay (đóng khung này là không xem lại được!)
+        </div>
+        <div class="key-val" id="new-key-val">--</div>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-copy-new-key">📋 Chép khoá API</button>
+          <button class="btn" id="btn-dismiss-new-key">Đã chép, đóng</button>
+          <span class="stat-sub" style="margin:0">Mẫu cấu hình agent bên dưới đang tự điền tạm khoá này.</span>
+        </div>
+      </div>
+
+      <div style="overflow:auto;max-height:280px;margin-top:12px">
+        <table>
+          <thead>
+            <tr>
+              <th>Tên khoá</th>
+              <th>ID</th>
+              <th>Quyền</th>
+              <th>Trạng thái</th>
+              <th>Dùng gần nhất</th>
+              <th style="width:110px">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="keys-tbody">
+            <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:16px">Đang tải...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CARD 3: 1-CLICK AGENT CONFIGSNIPPETS -->
+    <section class="card">
+      <h3>
+        <span>3. Gắn Vào Agent (1-Click Copy Cấu Hình)</span>
+        <span id="snippet-key-indicator" class="chip">Đang dùng: mmk_YOUR_KEY</span>
+      </h3>
+      <div class="agent-tabs" id="agent-tabs">
+        <button class="a-tab active" data-agent="claude">Claude Code</button>
+        <button class="a-tab" data-agent="cursor">Cursor</button>
+        <button class="a-tab" data-agent="codex">Codex CLI</button>
+        <button class="a-tab" data-agent="cline">Cline / Windsurf</button>
+        <button class="a-tab" data-agent="openclaw">OpenClaw</button>
+        <button class="a-tab" data-agent="n8n">n8n</button>
+        <button class="a-tab" data-agent="sdk">OpenAI / Anthropic SDK</button>
+        <button class="a-tab" data-agent="rest">REST (PowerShell / Python)</button>
+      </div>
+      <div id="agent-hint" class="stat-sub" style="margin-bottom:6px"></div>
+      <pre class="codebox" id="agent-snippet-box" style="max-height:360px"></pre>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-primary" id="btn-copy-snippet">📋 Chép cấu hình</button>
+      </div>
+    </section>
+
+    <!-- CARD 4: SKILL.MD & DOCS -->
+    <section class="card">
+      <h3>
+        <span>4. Dạy Agent Bằng Skill (<code>SKILL.md</code>) &amp; Tài Liệu API</span>
+        <span id="skill-status-pill" class="chip">--</span>
+      </h3>
+      <p class="stat-sub" style="margin:0 0 10px">
+        Lời dặn &amp; file <code>SKILL.md</code> tuyệt đối không chứa khoá API. Bạn tự thêm khoá trong phần cấu hình của agent.
+      </p>
+      <div class="row">
+        <button class="btn btn-primary" id="btn-copy-skill-note">📋 Sao chép lời dặn cho agent</button>
+        <a class="btn" href="/api/agent-setup/skill?download=1" style="text-decoration:none">⬇ Tải Skill (SKILL.md)</a>
+        <button class="btn" id="btn-install-claude-skill">⚡ Cài Skill cho Claude Code</button>
+        <a class="btn" href="/v1/openapi.json" target="_blank" rel="noopener" style="text-decoration:none">📄 OpenAPI 3.1</a>
+        <a class="btn" href="/metrics" target="_blank" rel="noopener" style="text-decoration:none">📊 Metrics</a>
+      </div>
+      <div id="skill-path-line" class="stat-sub" style="margin-top:8px"></div>
+    </section>
+
+    <!-- CARD 5: LIVE API TESTER -->
+    <section class="card">
+      <h3><span>5. Thử Gọi Nhanh (Live API Tester)</span></h3>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn" data-preset="status">GET /v1/status</button>
+        <button class="btn" data-preset="mcp_tools">POST /mcp tools/list</button>
+        <button class="btn" data-preset="employees">GET /v1/employees</button>
+        <button class="btn" data-preset="jobs">GET /v1/jobs?limit=5</button>
+      </div>
+      <div class="grid grid-3" style="align-items:end">
+        <div>
+          <label>Loại job thử (<code>POST /v1/jobs</code>)</label>
+          <select id="sel-try-kind">
+            <option value="chat">chat</option>
+            <option value="image">image</option>
+            <option value="video">video</option>
+          </select>
+        </div>
+        <div style="grid-column:span 2">
+          <label>Prompt thử nhanh</label>
+          <div class="row" style="flex-wrap:nowrap">
+            <input id="inp-try-prompt" placeholder="Xin chào MeMuse..." style="flex:1" />
+            <button class="btn btn-primary" id="btn-try-job">▶ Gửi thử</button>
+          </div>
+        </div>
+      </div>
+      <pre class="codebox" id="tester-out" style="max-height:320px">Chọn một lệnh preset hoặc gửi thử prompt để xem JSON phản hồi thật.</pre>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <script src="/api-agent.js"></script>
+  <script src="/store-link.js" defer></script>
+</body>
+</html>

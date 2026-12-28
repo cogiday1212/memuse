@@ -1,0 +1,17 @@
+{
+  "name": "memuse",
+  "version": "1.7.0",
+  "description": "MeMuse — local Muse studio and OpenAI / Anthropic / MCP gateway for Windows. Zero npm dependencies. Not affiliated with Meta.",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "start:lan": "node -e \"process.env.MEMUSE_HOST='0.0.0.0'; import('./server.mjs').then((m) => m.startMeMuseServer())\"",
+    "test": "node --test tests/",
+    "build:exe": "node build/build-exe.mjs"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "license": "MIT"
+}

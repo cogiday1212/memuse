@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeMuse Studio</title>
+  <link rel="stylesheet" href="/studio.css" />
+  <script>try { if (localStorage.getItem("memuse.studio.dark") === "1") document.documentElement.classList.add("dark"); } catch (e) {}</script>
+</head>
+<body>
+  <aside class="side">
+    <div class="logo"><span class="mark">M</span> MeMuse</div>
+    <nav id="nav" aria-label="Chính"></nav>
+    <div class="side-pool">
+      <h2>Máy chủ</h2>
+      <div class="pool"><span class="dot" id="pool-dot"></span><div><b id="pool-main">Đang kiểm tra…</b><small id="pool-sub"></small></div></div>
+    </div>
+    <div class="seg side-mode" role="group" aria-label="Màu giao diện">
+      <button type="button" data-mode="0">Sáng</button><button type="button" data-mode="1">Tối</button>
+    </div>
+    <a class="side-store" href="https://t.me/aloxstore_bot" target="_blank" rel="noopener noreferrer" title="Mở store trên Telegram">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 9.500L5 4.500h14l1.500 5M4.500 9.500V19a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1V9.500M3.500 9.500h17M9.500 20v-5.500h5V20"/></svg>
+      <span><b>Store</b><small>@aloxstore_bot</small></span>
+    </a>
+  </aside>
+
+  <main>
+    <section class="view" id="v-studio">
+      <div class="feed" id="feed"></div>
+      <form class="composer" id="composer">
+        <div class="refs" id="refs"></div>
+        <label class="sr" for="prompt">Mô tả</label>
+        <textarea id="prompt" rows="2"></textarea>
+        <div class="tools">
+          <button type="button" class="round" id="btn-ref" title="Thêm ảnh tham chiếu" aria-label="Thêm ảnh tham chiếu"></button>
+          <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+          <div class="seg" id="kinds" role="group" aria-label="Loại"></div>
+          <span class="opts">
+            <select id="ratio" class="chip" aria-label="Khung hình"><option>9:16</option><option>3:4</option><option>1:1</option><option>16:9</option></select>
+            <select id="dur" class="chip" aria-label="Thời lượng"><option value="5">5 giây</option><option value="10" selected>10 giây</option><option value="15">15 giây</option></select>
+            <select id="num" class="chip" aria-label="Số bản"><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option></select>
+          </span>
+          <span class="count" id="count"></span>
+          <button type="submit" class="send" id="send" title="Gửi (Enter)" aria-label="Gửi"></button>
+        </div>
+      </form>
+    </section>
+
+    <section class="view" id="v-queue" hidden>
+      <header class="head"><div><h1>Hàng chờ</h1><p id="q-sub"></p></div><div class="seg scope"></div></header>
+      <div class="filters" id="q-filters"></div>
+      <div class="bar"><input type="search" class="search" id="q-search" placeholder="Tìm prompt" aria-label="Tìm prompt" /></div>
+      <div class="table" id="q-list"></div>
+      <button type="button" class="btn more" hidden>Xem thêm</button>
+    </section>
+
+    <section class="view" id="v-batch" hidden>
+      <header class="head"><div><h1>Hàng loạt</h1><p>Mỗi dòng là một mô tả, tối đa 20 dòng một lô.</p></div></header>
+      <form class="panel" id="batch">
+        <label for="b-name">Tên lô</label>
+        <input id="b-name" maxlength="60" placeholder="Ví dụ: Áo thun tuần 1" />
+        <label for="b-text">Danh sách mô tả</label>
+        <textarea id="b-text" rows="11" placeholder="Áo thun trắng treo cạnh cửa sổ, gió nhẹ, máy quay đứng yên&#10;Cận cảnh đường may cổ áo, ánh sáng mềm"></textarea>
+        <div class="tools">
+          <select id="b-kind" class="chip" aria-label="Loại"><option value="video">Video</option><option value="image">Ảnh</option></select>
+          <select id="b-ratio" class="chip" aria-label="Khung hình"><option>9:16</option><option>3:4</option><option>1:1</option><option>16:9</option></select>
+          <select id="b-dur" class="chip" aria-label="Thời lượng"><option value="5">5 giây</option><option value="10" selected>10 giây</option><option value="15">15 giây</option></select>
+          <span class="count" id="b-count"></span>
+          <button type="submit" class="btn black" id="b-go">Chạy lô</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="view" id="v-library" hidden>
+      <header class="head"><div><h1>Thư viện</h1><p id="l-sub"></p></div><div class="seg scope"></div></header>
+      <div class="bar">
+        <div class="seg" id="l-kind" role="group" aria-label="Lọc loại"></div>
+        <select id="l-batch" class="chip" aria-label="Lọc lô"></select>
+        <button type="button" class="chip" id="l-fav" aria-pressed="false">♡ Yêu thích</button>
+        <input type="search" class="search" id="l-search" placeholder="Tìm theo prompt" aria-label="Tìm theo prompt" />
+      </div>
+      <div class="lib" id="l-grid"></div>
+      <button type="button" class="btn more" hidden>Xem thêm</button>
+    </section>
+  </main>
+
+  <aside class="drawer" id="drawer" aria-label="Chi tiết lượt" hidden></aside>
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Xem tác phẩm" hidden></div>
+  <dialog id="dlg"></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script src="/studio.js" defer></script>
+</body>
+</html>

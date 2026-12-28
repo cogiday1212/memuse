@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.mjs",
     "start:lan": "node -e \"process.env.MEMUSE_HOST='0.0.0.0'; import('./server.mjs').then((m) => m.startMeMuseServer())\"",
-    "test": "node --test tests/",
+    "test": "node --test tests/memuse.test.mjs tests/security.test.mjs",
     "build:exe": "node build/build-exe.mjs"
   },
   "engines": {

@@ -157,7 +157,7 @@ Bước build đóng gói runtime Node cùng toàn bộ app vào một file (Nod
 | `src/db.mjs` | SQLite |
 | `public/` | Giao diện |
 | `build/` | Launcher và script build exe |
-| `tests/` | `node --test tests/` |
+| `tests/` | `npm test` |
 
 ## Ghi công
 

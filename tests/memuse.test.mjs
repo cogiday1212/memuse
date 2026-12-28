@@ -76,6 +76,15 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     assert.equal(app.link.listTokens().length, 0);
     assert.equal((await fetch(`${base}/api/bootstrap-key`)).status, 404);
 
+    // First run, nobody signed in, no Muse4AI to fall back on: the error must say where to sign in.
+    const noAccount = await fetch(`${base}/v1/jobs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "video", prompt: "x", account: "auto", request_id: "no-account-check" }),
+    });
+    assert.equal(noAccount.status, 400);
+    assert.match((await noAccount.json()).error, /tab Đăng Nhập/);
+
     const metrics = await (await fetch(`${base}/metrics`)).text();
     assert.match(metrics, /memuse_http_requests_total/);
   });
@@ -304,7 +313,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     const forbidden = [
       /duckdns/i,
       /[\\/]Users[\\/]+(?!demo\b)[a-z0-9._-]+[\\/]+(?:Downloads|Desktop|Documents|\.gemini|\.claude)\b/i,
-      /reg-smvmail|regSmvMail|createSmvInbox/,
+      /reg-smvmail|regSmvMail|createSmvInbox|reg[ _-]?smv/i,
     ];
     const skipDirs = new Set(["data", "output", "node_modules", ".git", "dist"]);
     const hits = [];

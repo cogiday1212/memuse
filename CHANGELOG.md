@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1 — 2026-12-28
+
+### Sửa
+
+- Khi chưa có tài khoản nào đăng nhập, thông báo lỗi giờ chỉ đúng chỗ để đăng nhập (tab Đăng Nhập). Bản 1.7.0 nhắc tới một tính năng không có trong ứng dụng.
+- README nói rõ: nếu máy có Muse4AI đang mở và MeMuse chưa có tài khoản, lượt tạo được chuyển sang Muse4AI.
+- Tài liệu ghi đúng phiên bản Node tối thiểu khi chạy từ mã nguồn: 22.13.
+
 ## 1.7.0 — 2026-12-28
 
 Bản phát hành công khai đầu tiên.

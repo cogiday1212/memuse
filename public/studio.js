@@ -11,15 +11,15 @@
   const MAX_FILE = 15 * 1024 * 1024;
   const DONE = ["succeeded", "failed", "cancelled", "needs_review"];
   const LABEL = {
-    waiting: ["Chờ gửi", ""], sending: ["Đang gửi", "run"], unsent: ["Chưa gửi xong", "warn"], queued: ["Đang chờ", ""],
-    running: ["Muse đang tạo", "run"], succeeded: ["Xong", "ok"], failed: ["Lỗi", "bad"], cancelled: ["Đã huỷ", ""], needs_review: ["Cần xem", "warn"],
+    waiting: [tx("Chờ gửi"), ""], sending: [tx("Đang gửi"), "run"], unsent: [tx("Chưa gửi xong"), "warn"], queued: [tx("Đang chờ"), ""],
+    running: [tx("Muse đang tạo"), "run"], succeeded: [tx("Xong"), "ok"], failed: [tx("Lỗi"), "bad"], cancelled: [tx("Đã huỷ"), ""], needs_review: [tx("Cần xem"), "warn"],
   };
-  const KIND = { video: "Video", image: "Ảnh", chat: "Hỏi đáp" };
+  const KIND = { video: tx("Video"), image: tx("Ảnh"), chat: tx("Hỏi đáp") };
   const FILTERS = {
-    all: ["Tất cả", () => true], chat: ["Hỏi đáp", (i) => i.kind === "chat"],
-    run: ["Đang chạy", (i) => ["sending", "running"].includes(i.status)], wait: ["Đang chờ", (i) => ["waiting", "queued"].includes(i.status)],
-    review: ["Cần xem", (i) => ["needs_review", "unsent"].includes(i.status)], bad: ["Lỗi", (i) => i.status === "failed"],
-    ok: ["Xong", (i) => i.status === "succeeded"], off: ["Đã huỷ", (i) => i.status === "cancelled"],
+    all: [tx("Tất cả"), () => true], chat: [tx("Hỏi đáp"), (i) => i.kind === "chat"],
+    run: [tx("Đang chạy"), (i) => ["sending", "running"].includes(i.status)], wait: [tx("Đang chờ"), (i) => ["waiting", "queued"].includes(i.status)],
+    review: [tx("Cần xem"), (i) => ["needs_review", "unsent"].includes(i.status)], bad: [tx("Lỗi"), (i) => i.status === "failed"],
+    ok: [tx("Xong"), (i) => i.status === "succeeded"], off: [tx("Đã huỷ"), (i) => i.status === "cancelled"],
   };
   const PATHS = {
     studio: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', queue: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
@@ -82,12 +82,12 @@
   const idOf = (it) => it.rid || it.job;
   const urlOf = (o) => `/v1/assets/${encodeURIComponent(o.asset_id)}/content`;
   const isVid = (o) => o.mime.startsWith("video/");
-  const clock = (t) => new Date(t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-  const full = (t) => `${clock(t)} · ${new Date(t).toLocaleDateString("vi-VN")}`;
+  const clock = (t) => new Date(t).toLocaleTimeString(i18n.locale, { hour: "2-digit", minute: "2-digit" });
+  const full = (t) => `${clock(t)} · ${new Date(t).toLocaleDateString(i18n.locale)}`;
   const span = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   const live = (it) => ["sending", "queued", "running", "waiting"].includes(it.status);
   const active = (it) => (it.job || it.chain) && !DONE.includes(it.status);
-  const title = (it) => it.prompt || (it.text ? `Muse: ${it.text}` : "Lượt tạo từ công cụ khác");
+  const title = (it) => it.prompt || (it.text ? `Muse: ${it.text}` : tx("Lượt tạo từ công cụ khác"));
 
   let toastTimer;
   function toast(text, bad) {
@@ -103,12 +103,12 @@
   let keyPrompt = null;
   function askKey() {
     if (keyPrompt) return keyPrompt;
-    keyPrompt = dialog("Nhập API key", (body) => {
+    keyPrompt = dialog(tx("Nhập API key"), (body) => {
       body.append(
-        el("p", {}, "Máy này không phải máy chủ MeMuse nên cần key mmk_… do quản trị cấp. Key chỉ được giữ tới khi đóng tab."),
-        el("label", { for: "dlg-key" }, "API key"), el("input", { id: "dlg-key", type: "password", autocomplete: "off", required: true }));
+        el("p", {}, tx("Máy này không phải máy chủ MeMuse nên cần key mmk_… do quản trị cấp. Key chỉ được giữ tới khi đóng tab.")),
+        el("label", { for: "dlg-key" }, tx("API key")), el("input", { id: "dlg-key", type: "password", autocomplete: "off", required: true }));
       return () => $("#dlg-key").value.trim();
-    }, "Dùng key").then((k) => { keyPrompt = null; if (k) sessionStorage.setItem("memuse.key", k); return Boolean(k); });
+    }, tx("Dùng key")).then((k) => { keyPrompt = null; if (k) sessionStorage.setItem("memuse.key", k); return Boolean(k); });
     return keyPrompt;
   }
 
@@ -118,7 +118,7 @@
     if (used) headers.Authorization = `Bearer ${used}`;
     if (typeof opts.body === "string") headers["Content-Type"] = "application/json";
     let res;
-    try { res = await fetch(path, { ...opts, headers }); } catch { throw Object.assign(new Error("Không kết nối được máy chủ MeMuse."), { network: true }); }
+    try { res = await fetch(path, { ...opts, headers }); } catch { throw Object.assign(new Error(tx("Không kết nối được máy chủ MeMuse.")), { network: true }); }
     if (res.status === 401 && !quiet) {
       const cur = sessionStorage.getItem("memuse.key");
       if ((cur && cur !== used) || (await askKey())) return api(path, opts, quiet);
@@ -127,9 +127,9 @@
     if (!res.ok) {
       const e = data?.error;
       const retry = res.status === 429 ? Number(res.headers.get("Retry-After")) || 15 : 0;
-      throw Object.assign(new Error((typeof e === "string" ? e : e?.message || `Lỗi HTTP ${res.status}`) + (retry ? ` Thử lại sau ${retry} giây.` : "")), { status: res.status, retry, network: res.status >= 502 });
+      throw Object.assign(new Error(tx(typeof e === "string" ? e : e?.message || Tx`Lỗi HTTP ${res.status}`) + (retry ? Tx` Thử lại sau ${retry} giây.` : "")), { status: res.status, retry, network: res.status >= 502 });
     }
-    if (!data) throw Object.assign(new Error("Máy chủ trả về dữ liệu không đọc được."), { network: true });
+    if (!data) throw Object.assign(new Error(tx("Máy chủ trả về dữ liệu không đọc được.")), { network: true });
     return data;
   }
 
@@ -139,7 +139,7 @@
       let result = null;
       const body = el("div");
       const form = el("form", { onsubmit: (e) => { e.preventDefault(); result = read(); dlg.close(); } }, el("h3", {}, name), body,
-        el("div", { class: "acts" }, el("button", { type: "submit", class: "btn black" }, okText), button("Đóng", () => dlg.close())));
+        el("div", { class: "acts" }, el("button", { type: "submit", class: "btn black" }, okText), button(tx("Đóng"), () => dlg.close())));
       const read = build(body);
       dlg.replaceChildren(form);
       dlg.addEventListener("close", () => resolve(result), { once: true });
@@ -158,10 +158,10 @@
   }
   function refreshSend() {
     const p = $("#prompt");
-    p.placeholder = reply ? "Hỏi tiếp trong cuộc trò chuyện này…" : { video: "Mô tả video bạn muốn tạo…", image: "Mô tả ảnh bạn muốn tạo…", chat: "Hỏi Muse điều gì đó…" }[kind];
+    p.placeholder = reply ? tx("Hỏi tiếp trong cuộc trò chuyện này…") : { video: tx("Mô tả video bạn muốn tạo…"), image: tx("Mô tả ảnh bạn muốn tạo…"), chat: tx("Hỏi Muse điều gì đó…") }[kind];
     const len = p.value.trim().length;
     const over = len > LIMIT[kind];
-    $("#count").textContent = uploading ? "Đang tải ảnh lên…" : over || len > LIMIT[kind] * 0.8 ? `${len} / ${LIMIT[kind]}` : "";
+    $("#count").textContent = uploading ? tx("Đang tải ảnh lên…") : over || len > LIMIT[kind] * 0.8 ? `${len} / ${LIMIT[kind]}` : "";
     $("#count").classList.toggle("over", over);
     $("#send").disabled = !len || over || uploading > 0;
     p.style.height = "auto";
@@ -181,16 +181,16 @@
   }
   async function addFiles(files) {
     for (const f of files) {
-      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { toast(`"${f.name}" không phải ảnh PNG, JPG hoặc WebP.`, true); continue; }
-      if (f.size > MAX_FILE) { toast(`"${f.name}" lớn hơn 15 MB.`, true); continue; }
-      if (refs.length + uploading >= MAX_REFS) { toast(`Tối đa ${MAX_REFS} ảnh tham chiếu.`, true); break; }
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { toast(Tx`"${f.name}" không phải ảnh PNG, JPG hoặc WebP.`, true); continue; }
+      if (f.size > MAX_FILE) { toast(Tx`"${f.name}" lớn hơn 15 MB.`, true); continue; }
+      if (refs.length + uploading >= MAX_REFS) { toast(Tx`Tối đa ${MAX_REFS} ảnh tham chiếu.`, true); break; }
       uploading++;
       refreshSend();
       try {
         const t = await thumb(f);
         const r = await api("/v1/references", { method: "POST", body: f, headers: { "Content-Type": f.type, "X-File-Name": encodeURIComponent(f.name || "anh.png") } });
-        refs.push({ id: r.reference_id, name: f.name || "ảnh dán", thumb: t });
-      } catch (e) { toast(`Không tải được ảnh: ${e.message}`, true); }
+        refs.push({ id: r.reference_id, name: f.name || tx("ảnh dán"), thumb: t });
+      } catch (e) { toast(Tx`Không tải được ảnh: ${e.message}`, true); }
       uploading--;
       renderRefs();
       refreshSend();
@@ -198,9 +198,9 @@
   }
   function renderRefs() {
     $("#refs").replaceChildren(...refs.map((r, i) => el("div", { class: "ref" },
-      el("button", { type: "button", class: "pick", title: `Chèn @Image${i + 1} vào mô tả`, onclick: () => insertText(`@Image${i + 1} `) }, r.thumb ? el("img", { src: r.thumb, alt: r.name }) : `Ảnh ${i + 1}`),
-      el("button", { type: "button", class: "rm", "aria-label": `Bỏ ảnh ${i + 1}`, onclick: () => { refs = refs.filter((x) => x !== r); renderRefs(); } }, "×"))),
-    ...(refs.length ? [el("span", {}, `${refs.length} ảnh tham chiếu`)] : []));
+      el("button", { type: "button", class: "pick", title: Tx`Chèn @Image${i + 1} vào mô tả`, onclick: () => insertText(`@Image${i + 1} `) }, r.thumb ? el("img", { src: r.thumb, alt: r.name }) : Tx`Ảnh ${i + 1}`),
+      el("button", { type: "button", class: "rm", "aria-label": Tx`Bỏ ảnh ${i + 1}`, onclick: () => { refs = refs.filter((x) => x !== r); renderRefs(); } }, "×"))),
+    ...(refs.length ? [el("span", {}, Tx`${refs.length} ảnh tham chiếu`)] : []));
   }
   function insertText(t) {
     const p = $("#prompt");
@@ -231,7 +231,7 @@
           body: JSON.stringify({ target_seconds: it.extend.target, request_id: it.rid, ...(it.extend.directive ? { mode: "directive", directive: it.extend.directive } : { mode: "auto" }) }),
         });
         const c = r.chain || r;
-        if (!c.id) throw new Error("Máy chủ không trả về mã nối dài.");
+        if (!c.id) throw new Error(tx("Máy chủ không trả về mã nối dài."));
         it.chain = c.id;
         applyChain(it, c);
       } else {
@@ -245,13 +245,13 @@
           }),
         });
         const j = r.jobs?.[0];
-        if (!j?.id) throw new Error("Máy chủ không trả về mã job.");
+        if (!j?.id) throw new Error(tx("Máy chủ không trả về mã job."));
         applyJob(it, j);
       }
     } catch (e) {
       if (patient && e.status === 429) { it.status = "waiting"; busy--; save(); render(); return e.retry; } // vẫn thuộc tab này
       it.status = e.network ? "unsent" : "failed";
-      it.error = e.network ? `${e.message} Bấm "Gửi lại", yêu cầu sẽ không bị tạo trùng.` : e.message;
+      it.error = e.network ? Tx`${e.message} Bấm "Gửi lại", yêu cầu sẽ không bị tạo trùng.` : e.message;
       toast(it.error, true);
     }
     busy--;
@@ -281,14 +281,14 @@
   function refreshBatch() {
     const l = batchLines();
     const long = l.findIndex((x) => x.length > LIMIT.video);
-    $("#b-count").textContent = l.length > 20 ? `${l.length} dòng, tối đa 20` : long >= 0 ? `Dòng ${long + 1} quá dài` : l.length ? `${l.length} lượt` : "";
+    $("#b-count").textContent = l.length > 20 ? Tx`${l.length} dòng, tối đa 20` : long >= 0 ? Tx`Dòng ${long + 1} quá dài` : l.length ? Tx`${l.length} lượt` : "";
     $("#b-count").classList.toggle("over", l.length > 20 || long >= 0);
     $("#b-go").disabled = !l.length || l.length > 20 || long >= 0;
     $("#b-dur").hidden = $("#b-kind").value === "image";
   }
   async function submitBatch() {
     if ($("#b-go").disabled) return;
-    const base = { kind: $("#b-kind").value, ratio: $("#b-ratio").value, dur: $("#b-dur").value, batch: $("#b-name").value.trim() || `Lô ${full(Date.now())}` };
+    const base = { kind: $("#b-kind").value, ratio: $("#b-ratio").value, dur: $("#b-dur").value, batch: $("#b-name").value.trim() || Tx`Lô ${full(Date.now())}` };
     const list = batchLines().map((prompt) => newItem({ ...base, prompt }, "waiting"));
     list.forEach((i) => own.add(i.rid));
     items.unshift(...list);
@@ -298,7 +298,7 @@
     scope = "mine";
     filter = "all";
     location.hash = "queue";
-    toast(`Đang gửi ${list.length} lượt. Giữ trang mở tới khi gửi xong.`);
+    toast(Tx`Đang gửi ${list.length} lượt. Giữ trang mở tới khi gửi xong.`);
     for (const it of list) {
       let wait;
       // Hàng chờ máy chủ đầy thì đợi đúng số giây được yêu cầu, rồi gửi lại cùng ID.
@@ -319,7 +319,7 @@
     it.account = j.account || "";
     it.text = String(j.result?.text || "").slice(0, it.kind === "chat" ? 30000 : 300);
     it.outputs = cleanOutputs(j.outputs);
-    it.error = j.error ? String(j.error.message || j.error.code || "Muse không trả về kết quả.") : "";
+    it.error = j.error ? tx(String(j.error.message || j.error.code || "Muse không trả về kết quả.")) : "";
   }
   function applyChain(it, c) {
     // latest_output ban đầu là chính video gốc: chỉ coi là kết quả khi đã khác.
@@ -329,7 +329,7 @@
     if (["running", "queued", "cancelled"].includes(c.status)) { it.status = c.status; return; }
     it.ended = Date.parse(c.updated_at) || Date.now();
     it.status = fresh ? "succeeded" : "failed";
-    it.error = c.status === "succeeded" && fresh ? "" : `Dừng sớm: ${c.stop_reason || "chưa có video dài hơn"}`;
+    it.error = c.status === "succeeded" && fresh ? "" : Tx`Dừng sớm: ${c.stop_reason || tx("chưa có video dài hơn")}`;
   }
 
   let polling = false, polls = 0;
@@ -345,7 +345,7 @@
         if (it.chain) { const r = await api(`/v1/extend-chains/${encodeURIComponent(it.chain)}`, {}, true); applyChain(it, r.chain || r); }
         else applyJob(it, await api(`/v1/jobs/${encodeURIComponent(it.job)}`, {}, true));
       } catch (e) {
-        if (e.status === 404) { it.status = "failed"; it.error = "Máy chủ không còn lưu yêu cầu này."; }
+        if (e.status === 404) { it.status = "failed"; it.error = tx("Máy chủ không còn lưu yêu cầu này."); }
         else break; // mất mạng không phải là job lỗi: lượt sau đọc lại
       }
       if (JSON.stringify(it) !== before) changed = true;
@@ -359,11 +359,11 @@
       const s = await api("/api/safety-limits", {}, true);
       const wait = s.waiting_queue_depth || 0;
       $("#pool-dot").className = "dot " + (s.available_slots > 0 && !wait ? "ok" : "busy");
-      $("#pool-main").textContent = s.available_slots > 0 && !wait ? "Sẵn sàng" : "Đang bận";
-      $("#pool-sub").textContent = `${s.active_running}/${s.max_global_concurrent} đang tạo · ${wait} đang chờ`;
+      $("#pool-main").textContent = s.available_slots > 0 && !wait ? tx("Sẵn sàng") : tx("Đang bận");
+      $("#pool-sub").textContent = Tx`${s.active_running}/${s.max_global_concurrent} đang tạo · ${wait} đang chờ`;
     } catch (e) {
       $("#pool-dot").className = "dot bad";
-      $("#pool-main").textContent = e.status === 401 ? "Cần API key" : "Mất kết nối";
+      $("#pool-main").textContent = e.status === 401 ? tx("Cần API key") : tx("Mất kết nối");
       $("#pool-sub").textContent = "";
     }
   }
@@ -395,7 +395,7 @@
     lazy.observe(n);
     return n;
   }
-  const player = (o, alt) => (isVid(o) ? el("video", { src: urlOf(o) + "#t=0.1", controls: true, preload: "metadata", playsinline: true, loop: true }) : el("img", { src: urlOf(o), alt: alt || "Ảnh kết quả" }));
+  const player = (o, alt) => (isVid(o) ? el("video", { src: urlOf(o) + "#t=0.1", controls: true, preload: "metadata", playsinline: true, loop: true }) : el("img", { src: urlOf(o), alt: alt || tx("Ảnh kết quả") }));
   const badge = (it) => el("span", { class: `st ${(LABEL[it.status] || ["", ""])[1]}` }, (LABEL[it.status] || [it.status])[0]);
   const timer = (it) => (live(it) ? el("span", { "data-since": it.started || it.at }, span(Date.now() - (it.started || it.at))) : it.ended ? el("span", {}, span(it.ended - (it.started || it.at))) : "");
 
@@ -424,24 +424,24 @@
     const a = [];
     if (o) {
       const ext = isVid(o) ? "mp4" : o.mime.includes("png") ? "png" : o.mime.includes("webp") ? "webp" : "jpg";
-      a.push(el("a", { class: "btn", href: urlOf(o), download: `memuse-${o.asset_id}.${ext}` }, "Tải về"));
-      if (isVid(o)) a.push(button("Kéo dài", () => extend(it, o)));
-      else a.push(button("Tạo video từ ảnh này", () => useImage(o, "video")), button("Dùng làm ảnh tham chiếu", () => useImage(o)));
+      a.push(el("a", { class: "btn", href: urlOf(o), download: `memuse-${o.asset_id}.${ext}` }, tx("Tải về")));
+      if (isVid(o)) a.push(button(tx("Kéo dài"), () => extend(it, o)));
+      else a.push(button(tx("Tạo video từ ảnh này"), () => useImage(o, "video")), button(tx("Dùng làm ảnh tham chiếu"), () => useImage(o)));
     }
     if (it.kind === "chat" && it.status === "succeeded") {
-      if (it.conv && it.account) a.push(button("Hỏi tiếp", () => { closeAll(); location.hash = "studio"; setKind("chat"); reply = { conv: it.conv, account: it.account }; refreshSend(); $("#prompt").focus(); }));
-      a.push(button("Chép câu trả lời", () => copy(it.text)));
+      if (it.conv && it.account) a.push(button(tx("Hỏi tiếp"), () => { closeAll(); location.hash = "studio"; setKind("chat"); reply = { conv: it.conv, account: it.account }; refreshSend(); $("#prompt").focus(); }));
+      a.push(button(tx("Chép câu trả lời"), () => copy(it.text)));
     }
-    if (it.status === "unsent") a.push(button("Gửi lại", () => send(it), "btn black"));
+    if (it.status === "unsent") a.push(button(tx("Gửi lại"), () => send(it), "btn black"));
     if (it.status === "waiting") {
-      a.push(button("Bỏ lượt này", () => stop([it])));
-      if (it.batch) a.push(button("Dừng cả lô", () => stop(items.filter((x) => x.batch === it.batch && x.status === "waiting"))));
+      a.push(button(tx("Bỏ lượt này"), () => stop([it])));
+      if (it.batch) a.push(button(tx("Dừng cả lô"), () => stop(items.filter((x) => x.batch === it.batch && x.status === "waiting"))));
     }
-    if (active(it) && !it.foreign) a.push(button("Huỷ", (b) => cancel(it, b))); // không cho huỷ lượt của người khác
-    if (it.status === "needs_review" && /^https:\/\//.test(it.thread || "")) a.push(el("a", { class: "btn", href: it.thread, target: "_blank", rel: "noopener noreferrer" }, "Xem trên Muse"));
-    if (it.prompt && !it.extend && !live(it)) a.push(button("Dùng lại mô tả", () => reuse(it)));
-    if (inDetail && it.prompt && !it.extend && !it.reply && ["succeeded", "failed", "cancelled"].includes(it.status)) a.push(button("Tạo lại", () => again(it), "btn black"));
-    if (inDetail && !it.foreign && !live(it)) a.push(button("Bỏ khỏi danh sách", () => { items = items.filter((x) => x !== it); save(); closeAll(); render(); }, "btn plain"));
+    if (active(it) && !it.foreign) a.push(button(tx("Huỷ"), (b) => cancel(it, b))); // không cho huỷ lượt của người khác
+    if (it.status === "needs_review" && /^https:\/\//.test(it.thread || "")) a.push(el("a", { class: "btn", href: it.thread, target: "_blank", rel: "noopener noreferrer" }, tx("Xem trên Muse")));
+    if (it.prompt && !it.extend && !live(it)) a.push(button(tx("Dùng lại mô tả"), () => reuse(it)));
+    if (inDetail && it.prompt && !it.extend && !it.reply && ["succeeded", "failed", "cancelled"].includes(it.status)) a.push(button(tx("Tạo lại"), () => again(it), "btn black"));
+    if (inDetail && !it.foreign && !live(it)) a.push(button(tx("Bỏ khỏi danh sách"), () => { items = items.filter((x) => x !== it); save(); closeAll(); render(); }, "btn plain"));
     return a;
   }
 
@@ -449,17 +449,17 @@
     const o = it.outputs[0];
     return el("article", { class: "turn" + (live(it) ? " live" : "") }, el("div", { class: "ava" }, icon(it.kind)),
       el("div", {}, el("div", { class: "p" }, it.prompt),
-        el("div", { class: "meta" }, KIND[it.kind], el("span", {}, clock(it.at)), it.batch && el("span", {}, it.batch), badge(it), timer(it), o && o.width ? el("span", {}, `${o.duration_ms ? Math.round(o.duration_ms / 1000) + " giây · " : ""}${o.width}×${o.height}`) : ""),
-        o ? el("div", { class: "media" }, player(o, it.prompt)) : live(it) && it.kind !== "chat" ? el("div", { class: "media" }, el("div", { class: "wait" }, el("span", { class: "spin" }), it.status === "running" ? "Muse đang tạo" : it.status === "queued" ? "Chờ tài khoản trống" : "Đang gửi")) : "",
+        el("div", { class: "meta" }, KIND[it.kind], el("span", {}, clock(it.at)), it.batch && el("span", {}, it.batch), badge(it), timer(it), o && o.width ? el("span", {}, `${o.duration_ms ? Math.round(o.duration_ms / 1000) + tx(" giây · ") : ""}${o.width}×${o.height}`) : ""),
+        o ? el("div", { class: "media" }, player(o, it.prompt)) : live(it) && it.kind !== "chat" ? el("div", { class: "media" }, el("div", { class: "wait" }, el("span", { class: "spin" }), it.status === "running" ? tx("Muse đang tạo") : it.status === "queued" ? tx("Chờ tài khoản trống") : tx("Đang gửi"))) : "",
         it.kind === "chat" && it.text && el("div", { class: "answer" }, it.text),
-        it.status === "needs_review" && el("div", { class: "err" }, "Muse có thể đã nhận yêu cầu. Xem trên Muse trước khi tạo lại để không tốn lượt hai lần."),
+        it.status === "needs_review" && el("div", { class: "err" }, tx("Muse có thể đã nhận yêu cầu. Xem trên Muse trước khi tạo lại để không tốn lượt hai lần.")),
         it.error && el("div", { class: "err" }, it.error),
         el("div", { class: "acts" }, actions(it))));
   }
 
   function row(it) {
     const o = it.outputs[0];
-    const cell = o ? [preview(o), isVid(o) && el("span", { class: "tag" }, `▶ ${Math.round((o.duration_ms || 0) / 1000)}s`)] : live(it) ? el("span", { class: "spin" }) : it.kind === "chat" && it.text ? el("span", { class: "quote" }, it.text.slice(0, 90)) : "Không có file";
+    const cell = o ? [preview(o), isVid(o) && el("span", { class: "tag" }, `▶ ${Math.round((o.duration_ms || 0) / 1000)}s`)] : live(it) ? el("span", { class: "spin" }) : it.kind === "chat" && it.text ? el("span", { class: "quote" }, it.text.slice(0, 90)) : tx("Không có file");
     return el("button", { type: "button", class: "tr", onclick: () => { openId = idOf(it); renderDrawer(true); } }, el("span", { class: "t" }, cell),
       el("span", {}, el("span", { class: "two" }, title(it).slice(0, 300)), el("span", { class: "meta" }, KIND[it.kind], it.batch && el("span", {}, it.batch))),
       badge(it), el("span", { class: "num" }, clock(it.at)), el("span", { class: "num" }, timer(it)));
@@ -477,31 +477,31 @@
   function renderQueue() {
     const list = source();
     const count = (k) => list.filter(FILTERS[k][1]).length;
-    $("#q-sub").textContent = `${list.length} lượt · ${count("run")} đang chạy · ${count("wait")} đang chờ`;
+    $("#q-sub").textContent = Tx`${list.length} lượt · ${count("run")} đang chạy · ${count("wait")} đang chờ`;
     $("#q-filters").replaceChildren(...Object.keys(FILTERS).map((k) => el("button", { type: "button", class: "chip" + (filter === k ? " on" : ""), "aria-pressed": String(filter === k), onclick: () => { filter = k; render(); } }, FILTERS[k][0], el("span", {}, String(count(k))))));
     const q = $("#q-search").value.trim().toLowerCase();
-    reconcile($("#q-list"), list.filter((i) => FILTERS[filter][1](i) && match(i, q)), row, "Không có lượt nào", "Tạo ở Studio, hoặc đổi bộ lọc phía trên.",
-      () => el("div", { class: "tr th" }, ...["Kết quả", "Prompt", "Trạng thái", "Giờ", "Thời gian"].map((x) => el("span", {}, x))));
+    reconcile($("#q-list"), list.filter((i) => FILTERS[filter][1](i) && match(i, q)), row, tx("Không có lượt nào"), tx("Tạo ở Studio, hoặc đổi bộ lọc phía trên."),
+      () => el("div", { class: "tr th" }, ...[tx("Kết quả"), tx("Prompt"), tx("Trạng thái"), tx("Giờ"), tx("Thời gian")].map((x) => el("span", {}, x))));
   }
 
   function renderLibrary() {
     const all = source().filter((i) => i.outputs.length);
     const names = [...new Set(all.map((i) => i.batch).filter(Boolean))];
     const sel = $("#l-batch"), cur = names.includes(sel.value) ? sel.value : "";
-    sel.replaceChildren(el("option", { value: "" }, "Mọi lô"), ...names.map((n) => el("option", { value: n }, n)));
+    sel.replaceChildren(el("option", { value: "" }, tx("Mọi lô")), ...names.map((n) => el("option", { value: n }, n)));
     sel.value = cur;
     sel.hidden = !names.length;
     const q = $("#l-search").value.trim().toLowerCase();
     viewList = all.filter((i) => (libKind === "all" || (libKind === "video") === isVid(i.outputs[0])) && (!cur || i.batch === cur) && (!favOnly || favs.has(i.outputs[0].asset_id)) && match(i, q));
-    $("#l-sub").textContent = `${viewList.length} tác phẩm`;
-    reconcile($("#l-grid"), viewList, tile, "Thư viện trống", "Video và ảnh tạo xong sẽ nằm ở đây.");
+    $("#l-sub").textContent = Tx`${viewList.length} tác phẩm`;
+    reconcile($("#l-grid"), viewList, tile, tx("Thư viện trống"), tx("Video và ảnh tạo xong sẽ nằm ở đây."));
   }
 
   function details(it) {
     const o = it.outputs[0];
-    const rows = [["Loại", `${KIND[it.kind]}${it.extend ? " · Kéo dài" : it.kind === "chat" ? "" : it.refs.length ? " · Từ ảnh" : ""}`], ["Lô", it.batch],
-      ["Kích thước", o && o.width ? `${o.width}×${o.height}${o.duration_ms ? ` · ${Math.round(o.duration_ms / 1000)} giây` : ""}${o.bytes ? ` · ${(o.bytes / 1048576).toFixed(1)} MB` : ""}` : ""],
-      ["Tài khoản", it.account], ["Tạo lúc", full(it.at)], ["Kết thúc", it.ended ? `${full(it.ended)} (${span(it.ended - (it.started || it.at))})` : ""], ["Mã lượt", it.job || it.chain]];
+    const rows = [[tx("Loại"), `${KIND[it.kind]}${it.extend ? tx(" · Kéo dài") : it.kind === "chat" ? "" : it.refs.length ? tx(" · Từ ảnh") : ""}`], [tx("Lô"), it.batch],
+      [tx("Kích thước"), o && o.width ? `${o.width}×${o.height}${o.duration_ms ? Tx` · ${Math.round(o.duration_ms / 1000)} giây` : ""}${o.bytes ? ` · ${(o.bytes / 1048576).toFixed(1)} MB` : ""}` : ""],
+      [tx("Tài khoản"), it.account], [tx("Tạo lúc"), full(it.at)], [tx("Kết thúc"), it.ended ? `${full(it.ended)} (${span(it.ended - (it.started || it.at))})` : ""], [tx("Mã lượt"), it.job || it.chain]];
     return el("dl", {}, rows.filter((r) => r[1]).map((r) => [el("dt", {}, r[0]), el("dd", {}, r[1])]));
   }
   const findOpen = () => items.concat(serverItems).find((x) => idOf(x) === openId);
@@ -516,8 +516,8 @@
     if (sig === drawerSig) return;
     drawerSig = sig;
     const o = it.outputs[0];
-    const x = el("button", { type: "button", class: "x", "aria-label": "Đóng", onclick: closeAll }, "×");
-    d.replaceChildren(el("div", { class: "d-head" }, el("b", {}, "Chi tiết lượt"), badge(it), x), el("div", { class: "full" }, title(it)), details(it),
+    const x = el("button", { type: "button", class: "x", "aria-label": tx("Đóng"), onclick: closeAll }, "×");
+    d.replaceChildren(el("div", { class: "d-head" }, el("b", {}, tx("Chi tiết lượt")), badge(it), x), el("div", { class: "full" }, title(it)), details(it),
       it.kind === "chat" && it.text && it.prompt ? el("div", { class: "answer" }, it.text) : "", o ? el("div", { class: "media" }, player(o, it.prompt)) : "",
       it.error ? el("div", { class: "err" }, it.error) : "", el("div", { class: "acts" }, actions(it, true)));
     if (focus) x.focus();
@@ -533,12 +533,12 @@
     const sig = JSON.stringify(it) + fav + i + viewList.length;
     if (sig === viewerSig) return;
     viewerSig = sig;
-    const x = el("button", { type: "button", class: "x", "aria-label": "Đóng", onclick: closeAll }, "×");
+    const x = el("button", { type: "button", class: "x", "aria-label": tx("Đóng"), onclick: closeAll }, "×");
     v.replaceChildren(
-      el("div", { class: "stage" }, player(o, it.prompt), i > 0 && el("button", { type: "button", class: "arrow l", "aria-label": "Trước", onclick: () => step(-1) }, "‹"), i < viewList.length - 1 && el("button", { type: "button", class: "arrow r", "aria-label": "Sau", onclick: () => step(1) }, "›")),
+      el("div", { class: "stage" }, player(o, it.prompt), i > 0 && el("button", { type: "button", class: "arrow l", "aria-label": tx("Trước"), onclick: () => step(-1) }, "‹"), i < viewList.length - 1 && el("button", { type: "button", class: "arrow r", "aria-label": tx("Sau"), onclick: () => step(1) }, "›")),
       el("div", { class: "info" }, el("div", { class: "d-head" }, el("span", { class: "num" }, `${i + 1}/${viewList.length}`), x), el("div", { class: "full" }, title(it)), details(it),
-        el("div", { class: "stack" }, button(fav ? "♥ Bỏ yêu thích" : "♡ Yêu thích", () => { fav ? favs.delete(o.asset_id) : favs.add(o.asset_id); try { localStorage.setItem(LS_FAV, JSON.stringify([...favs])); } catch { /* đầy bộ nhớ */ } render(); }),
-          actions(it, true), !it.foreign && button("Chuyển vào thùng rác", () => trash(it, o), "btn plain"))));
+        el("div", { class: "stack" }, button(fav ? tx("♥ Bỏ yêu thích") : tx("♡ Yêu thích"), () => { fav ? favs.delete(o.asset_id) : favs.add(o.asset_id); try { localStorage.setItem(LS_FAV, JSON.stringify([...favs])); } catch { /* đầy bộ nhớ */ } render(); }),
+          actions(it, true), !it.foreign && button(tx("Chuyển vào thùng rác"), () => trash(it, o), "btn plain"))));
     if (focus) x.focus();
   }
   function step(d) {
@@ -556,7 +556,7 @@
     $$(".more").forEach((x) => { x.hidden = scope === "mine" || !cursor; });
     if (view === "studio") {
       const f = $("#feed"), stick = f.scrollHeight - f.scrollTop - f.clientHeight < 90;
-      reconcile(f, items.slice(0, 40).reverse(), turn, "Bạn muốn tạo gì hôm nay?", "Nhập mô tả bên dưới. Kéo thả hoặc dán ảnh để làm ảnh tham chiếu.");
+      reconcile(f, items.slice(0, 40).reverse(), turn, tx("Bạn muốn tạo gì hôm nay?"), tx("Nhập mô tả bên dưới. Kéo thả hoặc dán ảnh để làm ảnh tham chiếu."));
       if (stick) f.scrollTop = f.scrollHeight;
     } else if (view === "queue") { renderQueue(); renderDrawer(); }
     else if (view === "library") { renderLibrary(); renderViewer(); }
@@ -571,7 +571,7 @@
     list.forEach((x) => { x.status = "cancelled"; });
     save();
     render();
-    toast(`Đã dừng ${list.length} lượt chưa gửi.`);
+    toast(Tx`Đã dừng ${list.length} lượt chưa gửi.`);
   }
   async function cancel(it, btn) {
     btn.disabled = true;
@@ -584,7 +584,7 @@
       if (it.status === "succeeded") toast("Lượt này đã xong trước khi huỷ.");
       save();
       render();
-    } catch (e) { btn.disabled = false; toast(`Chưa huỷ được: ${e.message}`, true); }
+    } catch (e) { btn.disabled = false; toast(Tx`Chưa huỷ được: ${e.message}`, true); }
   }
   function reuse(it) {
     closeAll();
@@ -605,9 +605,9 @@
     send(n);
   }
   function useImage(o, k) {
-    if (refs.length >= MAX_REFS) return toast(`Tối đa ${MAX_REFS} ảnh tham chiếu.`, true);
+    if (refs.length >= MAX_REFS) return toast(Tx`Tối đa ${MAX_REFS} ảnh tham chiếu.`, true);
     // Server nhận thẳng asset_id làm ảnh tham chiếu, không cần tải lên lại.
-    if (!refs.some((r) => r.id === o.asset_id)) refs.push({ id: o.asset_id, name: "ảnh đã tạo", thumb: urlOf(o) });
+    if (!refs.some((r) => r.id === o.asset_id)) refs.push({ id: o.asset_id, name: tx("ảnh đã tạo"), thumb: urlOf(o) });
     closeAll();
     location.hash = "studio";
     if (k) setKind(k);
@@ -615,7 +615,7 @@
     $("#prompt").focus();
   }
   async function trash(it, o) {
-    const ok = await dialog("Chuyển vào thùng rác?", (b) => { b.append(el("p", {}, "File được chuyển vào thư mục output/trash trên máy chủ và biến mất khỏi thư viện.")); return () => true; }, "Chuyển vào thùng rác");
+    const ok = await dialog(tx("Chuyển vào thùng rác?"), (b) => { b.append(el("p", {}, tx("File được chuyển vào thư mục output/trash trên máy chủ và biến mất khỏi thư viện."))); return () => true; }, tx("Chuyển vào thùng rác"));
     if (!ok) return;
     try {
       await api(`/v1/assets/${encodeURIComponent(o.asset_id)}`, { method: "DELETE" });
@@ -623,20 +623,20 @@
       save();
       closeAll();
       render();
-    } catch (e) { toast(`Chưa xoá được: ${e.message}`, true); }
+    } catch (e) { toast(Tx`Chưa xoá được: ${e.message}`, true); }
   }
   async function extend(it, o) {
     const now = Math.round((o.duration_ms || 0) / 1000);
     const targets = [15, 20, 30, 45, 60].filter((s) => s >= now + 5);
     if (!targets.length) return toast("Video đã gần mức tối đa 60 giây.", true);
-    const r = await dialog("Kéo dài video", (body) => {
-      body.append(el("p", {}, `Video hiện dài ${now} giây. Muse nối từng đoạn, mỗi đoạn tốn thêm lượt. Video gốc giữ nguyên.`),
-        el("label", { for: "dlg-target" }, "Độ dài mong muốn"), el("select", { id: "dlg-target" }, ...targets.map((s) => el("option", { value: s }, `${s} giây`))),
-        el("label", { for: "dlg-dir" }, "Đoạn sau diễn ra thế nào (có thể bỏ trống)"), el("textarea", { id: "dlg-dir", rows: 3, maxlength: 1500 }));
+    const r = await dialog(tx("Kéo dài video"), (body) => {
+      body.append(el("p", {}, Tx`Video hiện dài ${now} giây. Muse nối từng đoạn, mỗi đoạn tốn thêm lượt. Video gốc giữ nguyên.`),
+        el("label", { for: "dlg-target" }, tx("Độ dài mong muốn")), el("select", { id: "dlg-target" }, ...targets.map((s) => el("option", { value: s }, Tx`${s} giây`))),
+        el("label", { for: "dlg-dir" }, tx("Đoạn sau diễn ra thế nào (có thể bỏ trống)")), el("textarea", { id: "dlg-dir", rows: 3, maxlength: 1500 }));
       return () => ({ target: Number($("#dlg-target").value), directive: $("#dlg-dir").value.trim() });
-    }, "Kéo dài");
+    }, tx("Kéo dài"));
     if (!r) return;
-    const n = newItem({ kind: "video", prompt: `Kéo dài tới ${r.target} giây${r.directive ? ": " + r.directive : ""}`, extend: { asset: o.asset_id, ...r } });
+    const n = newItem({ kind: "video", prompt: Tx`Kéo dài tới ${r.target} giây${r.directive ? ": " + r.directive : ""}`, extend: { asset: o.asset_id, ...r } });
     items.unshift(n);
     closeAll();
     location.hash = "studio";
@@ -656,13 +656,13 @@
     render();
     if (view === "studio") $("#feed").scrollTop = 1e9;
   }
-  $("#nav").append(...[["studio", "Studio"], ["queue", "Hàng chờ"], ["batch", "Hàng loạt"], ["library", "Thư viện"]].map(([v, t]) => el("a", { href: `#${v}`, "data-v": v }, icon(v), t, v === "queue" && el("span", { class: "n", hidden: true }))),
-    ...[["/import.html", "users", "Tài khoản"], ["/", "gear", "Cài đặt"], ["/guide.html", "book", "Hướng dẫn"]].map(([h, i, t]) => el("a", { href: h }, icon(i), t)));
+  $("#nav").append(...[["studio", "Studio"], ["queue", tx("Hàng chờ")], ["batch", tx("Hàng loạt")], ["library", tx("Thư viện")]].map(([v, t]) => el("a", { href: `#${v}`, "data-v": v }, icon(v), t, v === "queue" && el("span", { class: "n", hidden: true }))),
+    ...[["/import.html", "users", tx("Tài khoản")], ["/", "gear", tx("Cài đặt")], ["/guide.html", "book", tx("Hướng dẫn")]].map(([h, i, t]) => el("a", { href: h }, icon(i), t)));
   $("#kinds").append(...["image", "video", "chat"].map((k) => el("button", { type: "button", "data-v": k, onclick: () => setKind(k) }, icon(k), KIND[k])));
   $("#btn-ref").append(icon("addimg"));
   $("#send").append(icon("up"));
-  $$(".scope").forEach((s) => s.append(...[["mine", "Của tôi"], ["all", "Cả máy chủ"]].map(([v, t]) => el("button", { type: "button", "data-v": v, onclick: () => { scope = v; closeAll(); if (v === "all") loadServer(false); render(); } }, t))));
-  $("#l-kind").append(...[["all", "Tất cả"], ["image", "Ảnh"], ["video", "Video"]].map(([v, t]) => el("button", { type: "button", class: v === "all" ? "on" : "", onclick: (e) => { libKind = v; $$("#l-kind button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); render(); } }, t)));
+  $$(".scope").forEach((s) => s.append(...[["mine", tx("Của tôi")], ["all", tx("Cả máy chủ")]].map(([v, t]) => el("button", { type: "button", "data-v": v, onclick: () => { scope = v; closeAll(); if (v === "all") loadServer(false); render(); } }, t))));
+  $("#l-kind").append(...[["all", tx("Tất cả")], ["image", tx("Ảnh")], ["video", tx("Video")]].map(([v, t]) => el("button", { type: "button", class: v === "all" ? "on" : "", onclick: (e) => { libKind = v; $$("#l-kind button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); render(); } }, t)));
   $$(".more").forEach((b) => b.addEventListener("click", () => loadServer(true)));
   const dark = (on) => { document.documentElement.classList.toggle("dark", on); $$("[data-mode]").forEach((b) => b.classList.toggle("on", (b.dataset.mode === "1") === on)); };
   dark(document.documentElement.classList.contains("dark"));

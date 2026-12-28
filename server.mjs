@@ -195,6 +195,8 @@ export function createMeMuseApp({
       "Content-Type": mime,
       "Content-Length": stat.size,
       "Accept-Ranges": "bytes",
+      // Trang và script của giao diện đổi theo từng phiên bản: trình duyệt phải hỏi lại, không dùng bản đã lưu.
+      ...([".html", ".js", ".css"].includes(ext) ? { "Cache-Control": "no-cache" } : {}),
     });
     fs.createReadStream(filePath).pipe(res);
   }

@@ -57,7 +57,7 @@
               <label class="btn file-btn">Chọn file .txt<input type="file" id="acc-file" accept=".txt,.csv,text/plain" hidden /></label>
             </div>
             <textarea id="acc-text" rows="7" spellcheck="false" placeholder="email@gmail.com|matkhau&#10;email@gmail.com:matkhau&#10;email@gmail.com|matkhau|MA2FA&#10;email@gmail.com|matkhau|http://user:pass@proxy:port&#10;MUSE4AI_TEAM_V2|…   hoặc cookie JSON"></textarea>
-            <p class="hint">MeMuse tự nhận dạng từng dòng: email kèm mật khẩu (ngăn bằng <code>|</code>, <code>:</code> hoặc dấu cách), mã 2FA, cookie, gói <code>MUSE4AI_TEAM_V2</code>. Dòng bắt đầu bằng <code>#</code> được bỏ qua.</p>
+            <p class="hint" data-i18n-html>MeMuse tự nhận dạng từng dòng: email kèm mật khẩu (ngăn bằng <code>|</code>, <code>:</code> hoặc dấu cách), mã 2FA, cookie, gói <code>MUSE4AI_TEAM_V2</code>. Dòng bắt đầu bằng <code>#</code> được bỏ qua.</p>
           </div>
         </div>
 
@@ -136,6 +136,8 @@
 
   <dialog id="dlg"></dialog>
   <div class="toast" id="toast" role="status" hidden></div>
+  <script src="/i18n-dict.js" defer></script>
+  <script src="/i18n.js" defer></script>
   <script src="/import.js" defer></script>
   <script src="/update-chip.js" defer></script>
 </body>

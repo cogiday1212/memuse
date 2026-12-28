@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.0 — 2026-12-28
+
+### Mới
+
+- **Bốn ngôn ngữ**: trang Studio và trang Tài khoản có tiếng Việt, English, 简体中文 và 日本語. Chọn ở ô ngôn ngữ cuối thanh bên trái; trình duyệt nhớ lựa chọn. Các câu báo lỗi nhập tài khoản và proxy do máy chủ viết cũng được dịch. Các trang nâng cao (Cài đặt, API & Agent, Hướng dẫn) vẫn là tiếng Việt.
+- Hướng dẫn sử dụng bằng tiếng Anh, tiếng Trung và tiếng Nhật trong thư mục `docs`.
+
+### Sửa
+
+- Dòng tài khoản viết lẫn hai kiểu dấu ngăn, `email:matkhau|2FA`, bị đọc nhầm: mật khẩu dính vào email và mã 2FA bị coi là mật khẩu. Giờ đọc đúng cả ba phần.
+- Trang và script của giao diện được gửi kèm `Cache-Control: no-cache`, để sau khi cập nhật trình duyệt không dùng lại bản cũ.
+
 ## 1.8.0 — 2026-12-28
 
 ### Mới

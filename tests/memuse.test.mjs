@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 import { createMeMuseApp, homeIdOf, MEMUSE_VERSION } from "../server.mjs";
 import { AppUpdater, compareVersions, readRelease } from "../src/updater.mjs";
@@ -939,5 +940,120 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     } finally {
       app.hooks.onShutdownRequest = null;
     }
+  });
+
+  await t.test("27. Four languages: every text on Studio and Accounts has English, Chinese and Japanese", async () => {
+    const pub = path.join(PUBLIC_ROOT, "public");
+    const read = (f) => fs.readFileSync(path.join(pub, f), "utf8");
+    const TICK = String.fromCharCode(96);
+
+    // The texts the pages can show, keyed exactly as the scripts look them up.
+    const keys = new Set();
+    const add = (k) => { if (k && /\p{L}/u.test(k)) keys.add(k); };
+    for (const f of ["studio.js", "import.js", "update-chip.js"]) {
+      const src = read(f);
+      for (const m of src.matchAll(/(?<![\w$.])tx\(("(?:[^"\\\n]|\\.)*")/g)) add(JSON.parse(m[1]));
+      for (let at = src.indexOf("Tx" + TICK); at !== -1; at = src.indexOf("Tx" + TICK, at + 1)) {
+        if (/[\w$.]/.test(src[at - 1] || "")) continue;
+        let i = at + 3;
+        let raw = "";
+        let n = 0;
+        while (i < src.length && src[i] !== TICK) {
+          if (src[i] === "\\") { raw += src.slice(i, i + 2); i += 2; continue; }
+          if (src[i] === "$" && src[i + 1] === "{") {
+            let depth = 1;
+            for (i += 2; i < src.length && depth; i++) {
+              const c = src[i];
+              if (c === "{") depth++;
+              else if (c === "}") depth--;
+              else if (c === '"' || c === "'" || c === TICK) { for (i++; i < src.length && src[i] !== c; i++) if (src[i] === "\\") i++; }
+            }
+            raw += "{" + n++ + "}";
+            continue;
+          }
+          raw += src[i++];
+        }
+        add(Function("return " + TICK + raw + TICK)());
+      }
+    }
+    const decode = (x) => x.replace(/&#10;/g, "\n").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+    for (const f of ["studio.html", "import.html"]) {
+      let html = read(f);
+      const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+      const own = scripts.findIndex((x) => /^\/(studio|import)\.js$/.test(x));
+      assert.ok(scripts.includes("/i18n-dict.js") && scripts.indexOf("/i18n-dict.js") < scripts.indexOf("/i18n.js") && scripts.indexOf("/i18n.js") < own, `${f} loads the dictionary and i18n.js before its own script`);
+      const block = /<(\w+)[^>]*\sdata-i18n-html[^>]*>([\s\S]*?)<\/\1>/g;
+      for (const m of html.matchAll(block)) add(m[2].trim().replace(/\s+/g, " "));
+      html = html.replace(block, "").replace(/<(script|style|svg)[\s\S]*?<\/\1>/g, "").replace(/<code>[\s\S]*?<\/code>/g, "").replace(/(<textarea[^>]*>)[\s\S]*?(<\/textarea>)/g, "$1$2");
+      for (const m of html.matchAll(/<title>([^<]+)<\/title>/g)) add(decode(m[1].trim()));
+      for (const m of html.matchAll(/>([^<>]+)</g)) add(decode(m[1].trim()));
+      for (const m of html.matchAll(/\s(?:placeholder|title|aria-label)="([^"]+)"/g)) add(decode(m[1]));
+    }
+    assert.ok(keys.size > 250, `found the page texts (${keys.size})`);
+
+    const load = (lang) => {
+      const store = { "memuse.lang": lang };
+      const sb = { document: { readyState: "loading", addEventListener() {}, documentElement: {} }, navigator: { languages: ["vi-VN"] }, localStorage: { getItem: (k) => store[k] ?? null, setItem() {} } };
+      sb.window = sb;
+      vm.createContext(sb);
+      vm.runInContext(read("i18n-dict.js"), sb);
+      vm.runInContext(read("i18n.js"), sb);
+      return sb;
+    };
+    const en = load("en");
+    const dict = en.MEMUSE_DICT;
+    const same = new Set(dict.same);
+    const slots = (x) => [...new Set([...String(x).matchAll(/\{(\d+)(?:#[^}]*)?\}/g)].map((m) => m[1]))].sort().join(",");
+    const problems = [];
+    for (const key of [...keys, ...dict.patterns]) {
+      if (same.has(key)) continue;
+      for (const lang of ["en", "zh", "ja"]) {
+        const value = Object.hasOwn(dict[lang], key) ? dict[lang][key] : "";
+        if (!value) problems.push(`${lang} has no text for ${JSON.stringify(key)}`);
+        else if (slots(value) !== slots(key)) problems.push(`${lang} changes the placeholders of ${JSON.stringify(key)}`);
+        else if (/[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(value)) problems.push(`${lang} still has Vietnamese in ${JSON.stringify(key)}`);
+      }
+    }
+    assert.deepEqual(problems, []);
+
+    // Vietnamese is the source: it is shown exactly as written, and so is any sentence the dictionary does not know.
+    const vi = load("vi");
+    for (const key of keys) assert.equal(vi.tx(key), key);
+    assert.equal(vi.Tx`${3} lượt`, "3 lượt");
+    assert.equal(en.tx("Một câu máy chủ mới viết"), "Một câu máy chủ mới viết");
+    assert.equal(en.tx("constructor"), "constructor");
+
+    assert.equal(en.i18n.locale, "en-US");
+    assert.equal(en.tx("Hàng chờ"), "Queue");
+    assert.deepEqual([0, 1, 2].map((n) => en.Tx`${n} lượt`), ["0 jobs", "1 job", "2 jobs"]);
+    assert.equal(load("zh").tx("Hàng chờ"), "队列");
+    assert.equal(load("ja").Tx`Lỗi HTTP ${503}`, "HTTP エラー 503");
+    // Sentences the server writes with numbers in them are recognised by their pattern.
+    assert.equal(en.tx("Mỗi tài khoản một proxy: dòng proxy 2 không đọc được."), "One proxy per account: proxy line 2 could not be read.");
+    assert.match(load("zh").tx("Quá tải proxy: có 9 acc nhưng chỉ 1 proxy tĩnh (giới hạn tối đa 3 acc/proxy = 3 slot). Hãy dán thêm proxy hoặc tăng giới hạn."), /^代理不足：有 9 个账号，但只有 1 个静态代理/);
+    // Those sentences still exist in the server exactly as the dictionary expects them.
+    const bridge = fs.readFileSync(path.join(PUBLIC_ROOT, "src", "kameleo-bridge.mjs"), "utf8");
+    for (const key of dict.patterns) {
+      const fixed = key.split(/\{\d+\}/).filter((part) => part.length > 3);
+      assert.ok(fixed.every((part) => bridge.includes(part)), `server still writes: ${key}`);
+    }
+
+    // After an update the browser must fetch the page and its scripts again, or an old page would run new code.
+    for (const file of ["/studio.html", "/import.html", "/studio.js", "/i18n.js", "/i18n-dict.js", "/studio.css"]) {
+      const res = await fetch(base + file);
+      await res.arrayBuffer();
+      assert.equal(res.status, 200, file);
+      assert.equal(res.headers.get("cache-control"), "no-cache", file);
+    }
+  });
+
+  await t.test("28. Import: a line that mixes ':' and '|' keeps email, password and 2FA apart", () => {
+    const parsed = parseBulkFallback(["one@example.com:Pw-1!|JBSWY3DPEHPK3PXP", "two@example.com|Pw-2!|JBSWY3DPEHPK3PXP", "three@example.com:Pw-3!"].join("\n"));
+    const rows = Array.isArray(parsed) ? parsed : parsed.accounts;
+    assert.deepEqual(rows.map((a) => [a.email, a.password, a.totpSecret || ""]), [
+      ["one@example.com", "Pw-1!", "JBSWY3DPEHPK3PXP"],
+      ["two@example.com", "Pw-2!", "JBSWY3DPEHPK3PXP"],
+      ["three@example.com", "Pw-3!", ""],
+    ]);
   });
 });

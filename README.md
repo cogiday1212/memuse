@@ -16,8 +16,10 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 [Changelog](CHANGELOG.md) ·
 [Store](https://t.me/aloxstore_bot)
 
+**Tiếng Việt** · [English](docs/README-en.md) · [简体中文](docs/README-zh.md) · [日本語](docs/README-ja.md)
+
 ![license MIT](https://img.shields.io/badge/license-MIT-2D664D?style=flat-square)
-![version 1.8.0](https://img.shields.io/badge/version-1.8.0-B4762B?style=flat-square)
+![version 1.9.0](https://img.shields.io/badge/version-1.9.0-B4762B?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 ![0 npm dependencies](https://img.shields.io/badge/npm%20dependencies-0-5F5A52?style=flat-square)
 
@@ -25,7 +27,7 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 
 > MeMuse là dự án độc lập, **không liên kết với Meta hay Muse**. Nó làm việc trên tài khoản Muse của chính bạn; tuân theo điều khoản của Muse là trách nhiệm của bạn. MeMuse không tăng hạn mức và không vượt bước xác minh của Muse: gặp yêu cầu xác minh thì nó dừng và báo cho bạn.
 
-**English, in one paragraph.** MeMuse is a free, open-source Windows app that runs a local Muse studio and an OpenAI / Anthropic / MCP compatible gateway on your own PC and your own Muse account. Download the Setup or the portable zip from [Releases](https://github.com/cogiday1212/memuse/releases/latest), run it, sign in to Muse on the Accounts page, and create. The interface is in Vietnamese. Not affiliated with Meta.
+**Bốn ngôn ngữ.** Trang Studio và trang Tài khoản có tiếng Việt, English, 简体中文 và 日本語: chọn ở ô ngôn ngữ cuối thanh bên trái. Hướng dẫn bằng ba tiếng kia: [English](docs/README-en.md), [简体中文](docs/README-zh.md), [日本語](docs/README-ja.md). Các trang nâng cao (Cài đặt, API & Agent, Hướng dẫn) hiện chỉ có tiếng Việt.
 
 ## Mục lục
 
@@ -47,22 +49,22 @@ Vào trang [Releases](https://github.com/cogiday1212/memuse/releases/latest). C�
 
 | Bản | File | Hợp với |
 | --- | --- | --- |
-| **Cài đặt** | `MeMuse-1.8.0-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
-| **Portable** | `MeMuse-1.8.0-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
+| **Cài đặt** | `MeMuse-1.9.0-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
+| **Portable** | `MeMuse-1.9.0-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
 
 Máy cần **Windows 10 / 11 (64-bit)** và **Google Chrome, Microsoft Edge hoặc Brave** (Edge có sẵn trên Windows). Không cần cài Node.js hay bất cứ thứ gì khác.
 
 Muốn chắc file tải về còn nguyên vẹn, so mã SHA-256 với file `.sha256.txt` cùng tên trên trang Releases:
 
 ```bat
-certutil -hashfile MeMuse-1.8.0-Setup-win-x64.exe SHA256
+certutil -hashfile MeMuse-1.9.0-Setup-win-x64.exe SHA256
 ```
 
 ## 2. Cài đặt và mở lần đầu
 
 **Bản cài đặt**
 
-1. Bấm đúp `MeMuse-1.8.0-Setup-win-x64.exe`.
+1. Bấm đúp `MeMuse-1.9.0-Setup-win-x64.exe`.
 2. File chưa ký số nên Windows hiện cảnh báo SmartScreen. Bấm **More info**, rồi **Run anyway**.
 3. Một cửa sổ đen hiện ra, ghi rõ sẽ cài vào đâu. Nhấn **Enter** để cài (đóng cửa sổ nếu muốn huỷ).
 4. Cài xong, MeMuse tự mở. Lần sau mở bằng shortcut **MeMuse** trên Desktop.
@@ -76,6 +78,7 @@ certutil -hashfile MeMuse-1.8.0-Setup-win-x64.exe SHA256
 
 - Có một **cửa sổ đen** ghi địa chỉ và thư mục dữ liệu. Đó chính là MeMuse: giữ nó mở trong lúc dùng, đóng nó là tắt MeMuse (trình duyệt do MeMuse mở cũng đóng theo).
 - Trình duyệt tự mở `http://127.0.0.1:47899`. Lần đầu bạn thấy trang **Tài khoản** để đăng nhập; khi đã có tài khoản thì mở thẳng trang **Studio**. Trang **Hướng dẫn** ở thanh bên có bảng kiểm "đã sẵn sàng chưa".
+- **Đổi ngôn ngữ:** ô chọn nằm cuối thanh bên trái, ngay dưới nút Sáng / Tối. Có tiếng Việt, English, 简体中文, 日本語; trình duyệt nhớ lựa chọn của bạn. Câu nào chưa có bản dịch (ví dụ vài ghi chú do máy chủ viết) thì hiện tiếng Việt.
 - Chỉ máy này truy cập được. Muốn máy khác dùng chung, xem [mục 7](#7-dùng-chung-trong-mạng-lan).
 
 ## 3. Đăng nhập tài khoản Muse
@@ -95,7 +98,7 @@ Bấm **Đăng nhập 1 tài khoản bằng trình duyệt**. Một cửa sổ C
 | Bạn có | Viết thế này |
 | --- | --- |
 | Email và mật khẩu | `email@gmail.com\|matkhau` hoặc `email@gmail.com:matkhau` hoặc `email@gmail.com matkhau` |
-| Thêm mã 2FA (chuỗi bí mật) | `email@gmail.com\|matkhau\|JBSWY3DPEHPK3PXP` |
+| Thêm mã 2FA (chuỗi bí mật) | `email@gmail.com\|matkhau\|JBSWY3DPEHPK3PXP` hoặc `email@gmail.com:matkhau\|JBSWY3DPEHPK3PXP` |
 | Thêm proxy riêng cho tài khoản đó | `email@gmail.com\|matkhau\|http://user:pass@host:port` |
 | Cookie | Một dòng JSON `[{"name":"…","value":"…"}]`, hoặc chuỗi `ten=giatri; ten2=giatri2` |
 | Email, mật khẩu kèm cookie | `email@gmail.com\|matkhau\|link\|[{…cookie JSON…}]` |
@@ -323,7 +326,7 @@ Bước build đóng gói runtime Node cùng toàn bộ app vào một file (Nod
 | `src/request-guard.mjs` · `src/link-dispatch.mjs` | Chặn nguồn lạ, quyền của key, PIN duyệt |
 | `src/updater.mjs` | Kiểm tra bản mới và tự cập nhật |
 | `src/db.mjs` | SQLite |
-| `public/` | Giao diện (`studio.*` và `import.*` là hai trang chính) |
+| `public/` | Giao diện (`studio.*` và `import.*` là hai trang chính; `i18n.js` và `i18n-dict.js` là bốn ngôn ngữ) |
 | `build/` | Launcher (cài đặt, cài đè, sao lưu) và script build |
 | `tests/` | `npm test` |
 

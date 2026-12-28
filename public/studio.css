@@ -27,6 +27,7 @@ nav .n { margin-left: auto; background: var(--line); color: var(--text); border-
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.ok { background: var(--ok); } .dot.busy { background: var(--blue); } .dot.bad { background: var(--bad); }
 .side-mode { margin: auto 10px 0; align-self: flex-start; }
+.side-lang { margin: 10px 10px 0; align-self: flex-start; padding: 5px 10px; font-size: 13px; }
 .side-update { display: grid; gap: 6px; margin: 12px 10px 0; font-size: 12.5px; color: var(--muted); }
 .side-update b { color: var(--text); font-weight: 600; font-size: 13.5px; }
 .side-update .btn { padding: 6px 12px; font-size: 13px; }
@@ -147,7 +148,7 @@ dialog h3 { margin: 0 0 6px; } dialog p { color: var(--muted); margin: 0 0 14px;
 @media (max-width: 860px) {
   body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .side { margin: 8px 8px 0; padding: 6px; border-radius: 18px; flex-direction: row; overflow-x: auto; }
-  .logo, .side-pool, .side-mode, .side-update, .side-store small { display: none; }
+  .logo, .side-pool, .side-mode, .side-lang, .side-update, .side-store small { display: none; }
   .side-store { margin: 0 0 0 3px; padding: 8px 11px; gap: 7px; font-size: 13.5px; white-space: nowrap; }
   nav { display: flex; } nav a { padding: 8px 11px; gap: 7px; font-size: 13.5px; white-space: nowrap; }
   .view { padding: 16px 12px; } #v-studio { padding: 0 10px 10px; } .feed { padding-top: 12px; }

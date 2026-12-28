@@ -416,6 +416,9 @@ export function parseBulkFallback(text) {
         if (ws.length >= 2 && ws[0].includes("@")) cols = ws;
       }
     }
+    // "email:matkhau|2FA": dòng lẫn hai kiểu dấu ngăn. Email không chứa dấu ":" nên phần sau nó là mật khẩu.
+    const mixed = cols.length >= 2 ? /^([^\s:|]+@[^\s:|]+):(.+)$/.exec(cols[0]) : null;
+    if (mixed) cols = [mixed[1], mixed[2].trim(), ...cols.slice(1)];
     if (cols.length >= 2 && cols[0].includes("@")) {
       const email = cols[0];
       const secondIsTempMail = /tempmail\.plus/i.test(cols[1]);

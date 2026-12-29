@@ -20,6 +20,8 @@ Danh sách máy đọc được: `GET /v1/openapi.json`. Danh sách tool MCP: g�
 
 `account` nhận tên hiển thị, email hoặc id `kp_...`. Mặc định tài khoản đang bận thì job chuyển sang tài khoản khác; thêm `"account_strict": true` để chờ đúng tài khoản đó.
 
+Mỗi key chỉ thấy lượt, file, cuộc trò chuyện và chuỗi nối dài của chính nó; của key khác thì trả 404. Gọi từ chính máy này mà không kèm key thì thấy tất cả, nên mỗi chương trình phải luôn gửi key riêng. Lấy file theo `id` của lượt mình đã gửi, đừng chọn lượt mới nhất trong `GET /v1/jobs`.
+
 Số lượt cùng lúc được chia đều cho các bên đang dùng, mỗi key ở mỗi máy là một bên. Hai chương trình dùng chung key trên cùng máy tính là một bên, nên tạo key riêng cho từng chương trình. Xem `callers` trong `GET /api/safety-limits`.
 
 Job trả về: `id`, `status`, `account`, `thread_url`, `result.text`, `outputs[]` (`asset_id`, `mime`, `bytes`, `sha256`, `width`, `height`, `duration_ms`, `download_url`, `local_path`), `error.code`, `error.message`.

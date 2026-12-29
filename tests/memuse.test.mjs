@@ -1369,6 +1369,7 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     assert.notEqual(classifyMuseReply("The weekly video limit has reset, generating your clip now."), "quota");
 
     const db = app.db.db, k = app.kameleo, g = app.gateway;
+    const limits40 = app.db.getSetting("safety_limits", {});
     const before = db.prepare("SELECT id, cooldown_until, notes FROM kameleo_profiles").all();
     db.prepare("INSERT INTO kameleo_profiles (id, alias, kameleo_profile_id, proxy_key, muse_ready, state, cookies_json, created_at, updated_at) VALUES ('kp_t40', 'acc-t40', 'kid_t40', '', 1, 'ready', '[1]', ?, ?)").run(new Date().toISOString(), new Date().toISOString());
     try {
@@ -1389,9 +1390,92 @@ test("MeMuse studio, gateway and account engine", async (t) => {
       assert.equal(r.status, 429);
       assert.ok(Number(r.headers.get("retry-after")) > 3000);
       assert.equal((await r.json()).code, "ACCOUNT_COOLDOWN");
+      // a video already waiting is told too, an image still gets an account and that account rests afterwards
+      const waiting = await g._acquireGovernorLease({ jobId: "t40-v", kind: "video" });
+      assert.deepEqual([waiting.unavailable, waiting.error.code], [true, "ACCOUNT_COOLDOWN"]);
+      db.prepare("INSERT INTO kameleo_profiles (id, alias, kameleo_profile_id, proxy_key, muse_ready, state, cooldown_until, notes, cookies_json, created_at, updated_at) VALUES ('kp_t40b', 'acc-t40b', 'kid_t40b', '', 1, 'ready', ?, 'HET_TOKEN_3H', '[1]', ?, ?), ('kp_t40c', 'acc-t40c', 'kid_t40c', '', 1, 'ready', ?, 'HET_TOKEN_3H', '[1]', ?, ?)").run(...Array(2).fill([Date.now() + 3600_000, new Date().toISOString(), new Date().toISOString()]).flat());
+      g.updateSafetyLimits({ perAccountRestMinMs: 45_000, perAccountRestMaxMs: 75_000 });
+      const img = await g._acquireGovernorLease({ jobId: "t40-i", kind: "image" });
+      assert.ok(img.alias);
+      img.release(true);
+      assert.ok(g._accountRestUntil.get(img.alias.toLowerCase()) > Date.now() + 5_000);
     } finally {
-      db.prepare("DELETE FROM kameleo_profiles WHERE id = 'kp_t40'").run();
+      db.prepare("DELETE FROM kameleo_profiles WHERE id LIKE 'kp_t40%'").run();
+      app.db.setSetting("safety_limits", limits40);
+      g._accountRestUntil.clear();
       for (const b of before) db.prepare("UPDATE kameleo_profiles SET cooldown_until = ?, notes = ? WHERE id = ?").run(b.cooldown_until, b.notes, b.id);
+    }
+  });
+
+  await t.test("41. A key never reaches another key's jobs, files, conversations or request ids", async () => {
+    const base = `http://127.0.0.1:${app.server.address().port}`, db = app.db.db, g = app.gateway, prevExec = app.kameleo.executeNativeMuseJob;
+    const keyOf = (name) => JSON.stringify(app.link.issueScopedToken({ name, scopes: ["read", "chat", "generate", "mcp"] })).match(/mmk_[A-Za-z0-9_-]+/)[0];
+    const A = keyOf("t41-a"), B = keyOf("t41-b");
+    const call = async (key, method, url, body) => {
+      const r = await fetch(base + url, { method, headers: { ...(key ? { authorization: `Bearer ${key}` } : {}), "content-type": "application/json" }, body: body && JSON.stringify(body) });
+      const text = await r.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch {}
+      return { status: r.status, text, body: json };
+    };
+    const now = new Date().toISOString();
+    for (const n of [1, 2, 3]) db.prepare("INSERT INTO kameleo_profiles (id, alias, kameleo_profile_id, proxy_key, muse_ready, state, cookies_json, created_at, updated_at) VALUES (?, ?, ?, '', 1, 'ready', '[1]', ?, ?)").run("kp_t41" + n, "acc-t41" + n, "kid_t41" + n, now, now);
+    app.kameleo.executeNativeMuseJob = async (o) => ({
+      status: "succeeded", text: "ok", choices: [], conversationId: "conv-" + o.jobId,
+      files: o.kind === "chat" ? [] : [{ buffer: Buffer.from("video of " + o.prompt), ext: ".mp4", mime: "video/mp4", sourceUrl: "x/" + o.jobId + ".mp4" }],
+    });
+    try {
+      const make = async (key, prompt, extra = {}) => {
+        const sent = await call(key, "POST", "/v1/jobs", { kind: "video", prompt, request_id: "same-id", ...extra });
+        assert.ok(sent.body?.jobs, sent.text);
+        return (await call(key, "GET", `/v1/jobs/${sent.body.jobs[0].id}?wait=10`)).body;
+      };
+      // the same request_id from two keys makes two jobs, and each key gets its own file
+      const a = await make(A, "clip-of-A"), b = await make(B, "clip-of-B");
+      assert.notEqual(a.id, b.id);
+      const aa = a.outputs[0].asset_id, ba = b.outputs[0].asset_id;
+      assert.match((await call(A, "GET", `/v1/assets/${aa}/content`)).text, /clip-of-A/);
+      assert.match((await call(B, "GET", `/v1/assets/${ba}/content`)).text, /clip-of-B/);
+      assert.equal((await make(A, "clip-of-A")).id, a.id, "sending again returns the caller's own job");
+
+      // B tries every way to reach A's job and file
+      const list = await call(B, "GET", "/v1/jobs?limit=200");
+      assert.deepEqual(list.body.jobs.map((j) => j.id), [b.id]);
+      const file = `${aa}.mp4`, full = db.prepare("SELECT file_path f FROM muse_assets WHERE id = ?").get(aa).f;
+      const tries = [
+        ["GET", `/v1/jobs/${a.id}`], ["POST", `/v1/jobs/${a.id}/cancel`], ["POST", `/v1/jobs/${a.id}/recheck`], ["GET", `/v1/videos/${a.id}`], ["GET", `/v1/images/tasks/${a.id}`],
+        ["GET", `/v1/assets/${aa}/content`], ["DELETE", `/v1/assets/${aa}`], ["POST", `/v1/assets/${aa}/extend`, { target_seconds: 15 }],
+        ["GET", `/v1/conversations/conv-${a.id}`], ["POST", `/v1/conversations/conv-${a.id}/extend`, {}],
+        ["GET", `/output/assets/${file}`], ["GET", `/api/media/stream?path=${encodeURIComponent(full)}`],
+        ["POST", "/v1/jobs", { kind: "video", prompt: "x", reference_ids: [aa] }], ["POST", "/v1/jobs", { kind: "chat", prompt: "x", conversation_id: "conv-" + a.id }],
+      ];
+      for (const [m, u, body] of tries) {
+        const r = await call(B, m, u, body);
+        assert.ok(r.status >= 400, `${m} ${u} answered ${r.status}`);
+        assert.doesNotMatch(r.text, /clip-of-A/, `${m} ${u}`);
+      }
+      for (const u of ["/v1/status", "/api/media/library"]) {
+        const r = await call(B, "GET", u);
+        assert.ok(!r.text.includes(a.id) && !r.text.includes(aa), u);
+      }
+      const mcp = await call(B, "POST", "/mcp", { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "muse_get_job", arguments: { job_id: a.id } } });
+      assert.doesNotMatch(mcp.text, /clip-of-A/);
+      assert.match((await call(A, "GET", `/v1/assets/${aa}/content`)).text, /clip-of-A/, "A's file is still there");
+
+      // the person at this PC sees everything; a keyless download follows the keys used from that address
+      const all = (await call(null, "GET", "/v1/jobs?limit=200")).body.jobs.map((j) => j.id);
+      assert.ok(all.includes(a.id) && all.includes(b.id));
+      const asset = db.prepare("SELECT * FROM muse_assets WHERE id = ?").get(aa);
+      const owner = (id) => db.prepare("SELECT owner o FROM muse_jobs WHERE id = ?").get(id).o;
+      g._ownersByAddress.set("10.0.0.9", new Set([owner(b.id)]));
+      assert.equal(g.mayDownloadWithoutKey(asset, "10.0.0.9"), false);
+      g._ownersByAddress.set("10.0.0.9", new Set([owner(a.id)]));
+      assert.equal(g.mayDownloadWithoutKey(asset, "10.0.0.9"), true);
+    } finally {
+      app.kameleo.executeNativeMuseJob = prevExec;
+      g._ownersByAddress.delete("10.0.0.9");
+      db.prepare("DELETE FROM kameleo_profiles WHERE id LIKE 'kp_t41%'").run();
+      db.prepare("DELETE FROM link_tokens WHERE name LIKE 't41-%'").run();
     }
   });
 

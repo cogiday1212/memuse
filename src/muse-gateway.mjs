@@ -397,6 +397,8 @@ export class MuseGateway {
     this._accountMediaHistory = new Map();
     this._waitQueue = [];
     this.callerStore = new AsyncLocalStorage(); // who sent the current request
+    this.ownerStore = new AsyncLocalStorage(); // the key id of the current request; empty for the person at this PC
+    this._ownersByAddress = new Map(); // address -> key ids seen from it
     this._callers = new Map(); // caller -> { running, seenAt, startedAt }
     this._staggerChain = Promise.resolve();
     this._initNativeTables();
@@ -566,7 +568,15 @@ export class MuseGateway {
       if (this.draining || this._activeRunning >= limits.maxGlobalConcurrent) break;
 
       const ready = this.kameleo ? this.kameleo.listReadyProfiles({ kind: entry.kind }) : [];
-      if (!ready.length) continue;
+      if (!ready.length) {
+        // Every account is out of video quota for a while: say so now instead of holding the job for hours.
+        const error = entry.kind === "video" && !entry.resume ? this._noReadyAccountError("auto") : null;
+        if (error?.retryAfterSec > 600) {
+          leaveQueue();
+          entry.resolve({ cancelled: false, unavailable: true, alias: entry.preferredAlias, error });
+        }
+        continue;
+      }
 
       let chosen = null;
       const pref = entry.preferredAlias;
@@ -636,7 +646,7 @@ export class MuseGateway {
         this._inFlightAccounts.delete(currentAliasLc);
         this._activeRunning = Math.max(0, this._activeRunning - 1);
         const curLimits = this.getSafetyLimits();
-        const readyNow = this.kameleo ? this.kameleo.listReadyProfiles().length : 0;
+        const readyNow = this.kameleo ? this.kameleo.listReadyProfiles({ kind: entry.kind }).length : 0;
         const nowDone = Date.now();
         if (completedOk && (entry.kind === "video" || entry.kind === "image")) {
           const hist = this._accountMediaHistory.get(currentAliasLc) || [];
@@ -739,6 +749,9 @@ export class MuseGateway {
       "ALTER TABLE muse_jobs ADD COLUMN started_at TEXT;",
       "ALTER TABLE muse_jobs ADD COLUMN choices_json TEXT;",
       "ALTER TABLE muse_jobs ADD COLUMN caller TEXT;",
+      "ALTER TABLE muse_jobs ADD COLUMN owner TEXT;",
+      "ALTER TABLE muse_extend_chains ADD COLUMN owner TEXT;",
+      "ALTER TABLE muse_references ADD COLUMN owner TEXT;",
       "ALTER TABLE muse_assets ADD COLUMN sha256 TEXT;",
       "ALTER TABLE muse_assets ADD COLUMN source_locator TEXT;",
       "ALTER TABLE muse_assets ADD COLUMN trashed_at TEXT;",
@@ -747,6 +760,40 @@ export class MuseGateway {
         this.memuseDb.db.exec(colSql);
       } catch {}
     }
+    // Jobs made before owners were recorded: take the key from "key name · address" when only one key has that name.
+    try {
+      this.memuseDb.db.exec(`UPDATE muse_jobs SET owner = (SELECT CASE WHEN COUNT(*) = 1 THEN MIN(t.id) END FROM link_tokens t
+        WHERE substr(muse_jobs.caller, 1, length(t.name) + 3) = t.name || ' · ') WHERE owner IS NULL AND caller LIKE '% · %'`);
+    } catch {}
+  }
+
+  /** Each key reaches only its own jobs, files and extend chains. No key (the person at this PC, internal work) reaches all. */
+  _mine(row) {
+    const owner = this.ownerStore.getStore();
+    return Boolean(row) && (!owner || row.owner === owner);
+  }
+
+  _assetOwner(asset) {
+    const db = this.memuseDb.db;
+    return (db.prepare("SELECT owner FROM muse_jobs WHERE id = ?").get(asset.job_id) || db.prepare("SELECT owner FROM muse_extend_chains WHERE id = ?").get(asset.job_id))?.owner || null;
+  }
+
+  _myAsset(assetId) {
+    const asset = this.memuseDb.db.prepare("SELECT * FROM muse_assets WHERE id = ?").get(assetId) || null;
+    return asset && this._mine({ owner: this._assetOwner(asset) }) ? asset : null;
+  }
+
+  /** For files reached by path: a video or image of another key counts as not found. */
+  mayReadFile(filePath) {
+    const id = String(filePath || "").match(/mass_[0-9a-f]{12}/i)?.[0];
+    if (!this.ownerStore.getStore()) return true;
+    return id ? Boolean(this._myAsset(id)) : !/\.m3u8$/i.test(String(filePath)); // a playlist names everybody's files
+  }
+
+  /** Download links work without a key, but not for an address that uses a key of its own and asks for another key's file. */
+  mayDownloadWithoutKey(asset, address) {
+    const seen = this._ownersByAddress.get(address);
+    return !seen || seen.has(this._assetOwner(asset));
   }
 
   _notifyJobWaiters(jobId) {
@@ -982,8 +1029,10 @@ export class MuseGateway {
   async getNativeStatus() {
     const accInfo = this.listAccounts();
     const unfinished = this.memuseDb.db
-      .prepare("SELECT * FROM muse_jobs WHERE status IN ('queued', 'running') ORDER BY created_at DESC LIMIT 30")
+      .prepare("SELECT * FROM muse_jobs WHERE status IN ('queued', 'running') ORDER BY created_at DESC")
       .all()
+      .filter((r) => this._mine(r))
+      .slice(0, 30)
       .map((r) => this._formatNativeJob(r));
     const extHealth = await this.checkMuse4AIHealth();
     const proxySum = this.kameleo?.proxyPool?.getSummary ? this.kameleo.proxyPool.getSummary() : { totalPorts: 0, healthyPorts: 0 };
@@ -1069,10 +1118,10 @@ export class MuseGateway {
 
     this.memuseDb.db
       .prepare(
-        `INSERT INTO muse_references (id, filename, mime, bytes, file_path, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT INTO muse_references (id, filename, mime, bytes, file_path, created_at, owner)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(refId, String(filename || `ref${ext}`), finalMime, finalBuf.length, filePath, this.memuseDb.now());
+      .run(refId, String(filename || `ref${ext}`), finalMime, finalBuf.length, filePath, this.memuseDb.now(), this.ownerStore.getStore() || null);
 
     return {
       reference_id: refId,
@@ -1085,12 +1134,12 @@ export class MuseGateway {
   _resolveReferenceFilePaths(refIds = []) {
     const out = [];
     for (const rid of refIds || []) {
-      const refRow = this.memuseDb.db.prepare("SELECT file_path FROM muse_references WHERE id = ?").get(rid);
-      if (refRow && fs.existsSync(refRow.file_path)) {
+      const refRow = this.memuseDb.db.prepare("SELECT file_path, owner FROM muse_references WHERE id = ?").get(rid);
+      if (refRow && (!refRow.owner || this._mine(refRow)) && fs.existsSync(refRow.file_path)) {
         out.push(refRow.file_path);
         continue;
       }
-      const assetRow = this.memuseDb.db.prepare("SELECT file_path FROM muse_assets WHERE id = ?").get(rid);
+      const assetRow = this._myAsset(rid);
       if (assetRow && fs.existsSync(assetRow.file_path)) {
         out.push(assetRow.file_path);
       }
@@ -1204,7 +1253,7 @@ export class MuseGateway {
   }
 
   getAssetInfo(assetId) {
-    return this.memuseDb.db.prepare("SELECT * FROM muse_assets WHERE id = ?").get(assetId) || null;
+    return this._myAsset(assetId);
   }
 
   listMuseJobs({ status = "", limit = 40, cursor = "" } = {}) {
@@ -1215,6 +1264,11 @@ export class MuseGateway {
     const cap = Math.max(1, Math.min(200, Number(limit) || 40));
     const where = [];
     const params = [];
+    const owner = this.ownerStore.getStore();
+    if (owner) {
+      where.push("owner = ?");
+      params.push(owner);
+    }
     if (status) {
       where.push("status = ?");
       params.push(status);
@@ -1247,10 +1301,12 @@ export class MuseGateway {
     const jobs = this.memuseDb.db
       .prepare("SELECT * FROM muse_jobs WHERE conversation_id = ? ORDER BY created_at ASC")
       .all(cid)
+      .filter((r) => this._mine(r))
       .map((r) => this._formatNativeJob(r));
     const chains = this.memuseDb.db
       .prepare("SELECT * FROM muse_extend_chains WHERE conversation_id = ? ORDER BY created_at ASC")
       .all(cid)
+      .filter((r) => this._mine(r))
       .map((r) => this._formatExtendChain(r));
     if (!jobs.length && !chains.length) return null;
     const account = jobs.find((j) => j.account)?.account || chains.find((c) => c.account)?.account || null;
@@ -1278,7 +1334,7 @@ export class MuseGateway {
   async waitOrGetMuseJob(jobId, waitSec = 0, afterVersion = undefined) {
     const getRow = () => this.memuseDb.db.prepare("SELECT * FROM muse_jobs WHERE id = ?").get(jobId);
     let row = getRow();
-    if (!row) return null;
+    if (!this._mine(row)) return null;
 
     const maxWaitMs = Math.max(0, Math.min(60, Number(waitSec) || 0)) * 1000;
     const deadline = Date.now() + maxWaitMs;
@@ -1310,7 +1366,7 @@ export class MuseGateway {
 
   cancelMuseJob(jobId) {
     const row = this.memuseDb.db.prepare("SELECT * FROM muse_jobs WHERE id = ?").get(jobId);
-    if (!row) throw Object.assign(new Error(`Job not found: ${jobId}`), { statusCode: 404 });
+    if (!this._mine(row)) throw Object.assign(new Error(`Job not found: ${jobId}`), { statusCode: 404 });
     if (["queued", "running"].includes(row.status)) {
       this.memuseDb.db
         .prepare("UPDATE muse_jobs SET status = 'cancelled', version = version + 1, updated_at = ? WHERE id = ?")
@@ -1328,7 +1384,7 @@ export class MuseGateway {
   recheckMuseJob(jobId) {
     const row = this.memuseDb.db.prepare("SELECT * FROM muse_jobs WHERE id = ?").get(jobId);
     const refuse = (message, statusCode, code) => Object.assign(new Error(message), { statusCode, code });
-    if (!row) throw refuse(`Job not found: ${jobId}`, 404, "JOB_NOT_FOUND");
+    if (!this._mine(row)) throw refuse(`Job not found: ${jobId}`, 404, "JOB_NOT_FOUND");
     if (["queued", "running"].includes(row.status)) return this._formatNativeJob(row);
     if (!["failed", "needs_review"].includes(row.status) || !row.conversation_id || !row.account) {
       throw refuse("Only a failed job that reached Muse can be checked again", 409, "NOTHING_TO_RECHECK");
@@ -1357,7 +1413,7 @@ export class MuseGateway {
 
   cancelExtendChain(chainId) {
     const row = this.memuseDb.db.prepare("SELECT * FROM muse_extend_chains WHERE id = ?").get(chainId);
-    if (!row) throw new Error(`Extend chain not found: ${chainId}`);
+    if (!this._mine(row)) throw new Error(`Extend chain not found: ${chainId}`);
     if (row.status === "running") {
       this.memuseDb.db
         .prepare("UPDATE muse_extend_chains SET status = 'cancelled', stop_reason = 'cancelled_by_user', version = version + 1, updated_at = ? WHERE id = ?")
@@ -1368,7 +1424,7 @@ export class MuseGateway {
   }
 
   deleteAssetOutput(assetId) {
-    const asset = this.memuseDb.db.prepare("SELECT * FROM muse_assets WHERE id = ?").get(assetId);
+    const asset = this._myAsset(assetId);
     if (!asset) {
       const err = new Error(`Asset not found: ${assetId}`);
       err.statusCode = 404;
@@ -1488,7 +1544,7 @@ export class MuseGateway {
   async waitOrGetExtendChain(chainId, waitSec = 0) {
     const getRow = () => this.memuseDb.db.prepare("SELECT * FROM muse_extend_chains WHERE id = ?").get(chainId);
     let row = getRow();
-    if (!row) return null;
+    if (!this._mine(row)) return null;
 
     const maxWaitMs = Math.max(0, Math.min(60, Number(waitSec) || 0)) * 1000;
     const deadline = Date.now() + maxWaitMs;
@@ -1520,14 +1576,15 @@ export class MuseGateway {
     const reqId = String(body.request_id || body.idempotency_key || headerIdempotencyKey || "").trim();
     if (reqId) {
       const existing = this.memuseDb.db
-        .prepare("SELECT * FROM muse_extend_chains WHERE request_id = ? LIMIT 1")
-        .get(reqId);
+        .prepare("SELECT * FROM muse_extend_chains WHERE request_id = ?")
+        .all(reqId)
+        .find((r) => this._mine(r));
       if (existing) {
         return { ok: true, deduped: true, chain: this._formatExtendChain(existing) };
       }
     }
 
-    const asset = this.memuseDb.db.prepare("SELECT * FROM muse_assets WHERE id = ?").get(assetId);
+    const asset = this._myAsset(assetId);
     if (!asset) throw new Error(`Asset not found: ${assetId}`);
     if (asset.trashed_at) throw new Error(`Asset is in trash: ${assetId}`);
     if (!fs.existsSync(asset.file_path)) throw new Error(`Asset file missing: ${assetId}`);
@@ -1568,8 +1625,8 @@ export class MuseGateway {
     this.memuseDb.db
       .prepare(
         `INSERT INTO muse_extend_chains
-         (id, request_id, base_asset_id, account, conversation_id, status, stop_reason, target_seconds, steps_json, latest_output_json, version, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'running', NULL, ?, '[]', ?, 1, ?, ?)`
+         (id, request_id, base_asset_id, account, conversation_id, status, stop_reason, target_seconds, steps_json, latest_output_json, version, created_at, updated_at, owner)
+         VALUES (?, ?, ?, ?, ?, 'running', NULL, ?, '[]', ?, 1, ?, ?, ?)`
       )
       .run(
         chainId,
@@ -1580,7 +1637,8 @@ export class MuseGateway {
         targetSeconds,
         JSON.stringify(baseOutput),
         ts,
-        ts
+        ts,
+        this.ownerStore.getStore() || null
       );
 
     this._runExtendChainAsync({
@@ -1782,7 +1840,8 @@ export class MuseGateway {
       const existing = this.memuseDb.db
         // repeat > 1 stores the id as "id#1" … "id#4"
         .prepare("SELECT * FROM muse_jobs WHERE request_id IN (?, ?, ?, ?, ?) ORDER BY created_at ASC, request_id ASC")
-        .all(reqId, `${reqId}#1`, `${reqId}#2`, `${reqId}#3`, `${reqId}#4`);
+        .all(reqId, `${reqId}#1`, `${reqId}#2`, `${reqId}#3`, `${reqId}#4`)
+        .filter((r) => this._mine(r));
       if (existing.length) {
         return {
           ok: true,
@@ -1795,6 +1854,12 @@ export class MuseGateway {
 
     if (body.kind != null && !["image", "video", "chat", "anh"].includes(body.kind)) {
       throw Object.assign(new Error(`Unknown kind "${String(body.kind).slice(0, 40)}". Use video, image or chat.`), { statusCode: 400, code: "INVALID_KIND" });
+    }
+    if (body.conversation_id && this.ownerStore.getStore()) {
+      const used = this.memuseDb.db.prepare("SELECT owner FROM muse_jobs WHERE conversation_id = ?").all(String(body.conversation_id));
+      if (used.length && !used.some((r) => this._mine(r))) {
+        throw Object.assign(new Error("Conversation not found"), { statusCode: 404, code: "CONVERSATION_NOT_FOUND" });
+      }
     }
     const kind = body.kind === "anh" ? "image" : body.kind || "video";
     const repeat = Math.max(1, Math.min(4, Number(body.repeat) || 1));
@@ -1920,8 +1985,8 @@ export class MuseGateway {
       this.memuseDb.db
         .prepare(
           `INSERT INTO muse_jobs
-           (id, request_id, kind, prompt, status, account, conversation_id, reference_ids_json, version, created_at, updated_at, caller)
-           VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, 1, ?, ?, ?)`
+           (id, request_id, kind, prompt, status, account, conversation_id, reference_ids_json, version, created_at, updated_at, caller, owner)
+           VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, 1, ?, ?, ?, ?)`
         )
         .run(
           jobId,
@@ -1933,7 +1998,8 @@ export class MuseGateway {
           JSON.stringify(refIds),
           ts,
           ts,
-          this.callerStore.getStore() || null
+          this.callerStore.getStore() || null,
+          this.ownerStore.getStore() || null
         );
       createdJobs.push(this._formatNativeJob(this.memuseDb.db.prepare("SELECT * FROM muse_jobs WHERE id = ?").get(jobId)));
 
@@ -1985,7 +2051,7 @@ export class MuseGateway {
       if (lease.unavailable) {
         this.memuseDb.db
           .prepare("UPDATE muse_jobs SET status = 'failed', error_json = ?, version = version + 1, updated_at = ? WHERE id = ? AND status != 'cancelled'")
-          .run(JSON.stringify({ code: "ACCOUNT_NO_LONGER_READY", message: `Account ${lease.alias} is no longer ready` }), this.memuseDb.now(), jobId);
+          .run(JSON.stringify(lease.error ? { code: lease.error.code, message: lease.error.message } : { code: "ACCOUNT_NO_LONGER_READY", message: `Account ${lease.alias} is no longer ready` }), this.memuseDb.now(), jobId);
         this._notifyJobWaiters(jobId);
         return;
       }

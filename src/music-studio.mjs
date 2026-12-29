@@ -565,7 +565,7 @@ export class MusicStudio {
           walk(full, depth + 1);
         } else {
           const ext = path.extname(e.name).toLowerCase();
-          if (exts.has(ext)) {
+          if (exts.has(ext) && (!this.mayRead || this.mayRead(full))) {
             let st = null;
             try {
               st = fs.statSync(full);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.6 — 2026-12-29
+
+- **Mỗi key chỉ thấy lượt của chính nó.** Danh sách lượt, file video và ảnh, cuộc trò chuyện, nối dài, huỷ và xoá đều tách theo key. Trước đây key nào cũng đọc được lượt của key khác. Người ngồi tại máy chạy MeMuse vẫn thấy tất cả.
+- Hai key dùng trùng `request_id` không còn nhận nhầm lượt của nhau.
+- Video đang chờ mà mọi tài khoản đều hết hạn mức thì báo `ACCOUNT_COOLDOWN` ngay, không treo nhiều giờ.
+
 ## 1.12.5 — 2026-12-29
 
 - **Hết hạn mức video 7 ngày được nhận ra dù Muse viết kiểu nào.** Tài khoản đó nghỉ video, lượt tự chuyển sang tài khoản khác; trước đây nhiều câu bị coi là lỗi chung nên tài khoản hết hạn mức vẫn bị chọn lại.

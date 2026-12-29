@@ -93,6 +93,7 @@ export function createMeMuseApp({
   const rag = new CSLSRagEngine(db);
   const gateway = new MuseGateway(db, rag, outputDir);
   const music = new MusicStudio(outputDir, db);
+  music.mayRead = (file) => gateway.mayReadFile(file);
   const link = new LinkDispatcher(db, gateway, ROOT_DIR);
   const proxyPool = new CountryProxyLoginPool(db, dataDir);
   const kameleo = new KameleoBridge(db, proxyPool, outputDir);
@@ -909,6 +910,7 @@ export function createMeMuseApp({
         return sendJson(res, 403, { ok: false, error: "Zero-Trust Violation: approvals are only accepted on this PC, without an agent key" });
       }
       let keyScopes = null;
+      let owner = null; // each key reaches only its own jobs and files
       // Simultaneous jobs are split evenly between callers: one per key and address.
       let caller = isLoopback ? "Máy này" : remoteAddr.replace(/^::ffff:/, "");
       if (requireKey && !isApprovalDecision) {
@@ -921,12 +923,18 @@ export function createMeMuseApp({
         }
         keyScopes = principal.scopes || [];
         caller = `${principal.name || principal.id || "key"} · ${caller}`;
+        if (!keyScopes.includes("admin") && !keyScopes.includes("*")) owner = principal.id;
         const denied = denyReasonForScopes(keyScopes, req.method, pathname);
         if (denied) {
           return sendJson(res, 403, { ok: false, error: { code: "insufficient_scope", message: denied } });
         }
       }
       gateway.callerStore.enterWith(caller);
+      gateway.ownerStore.enterWith(owner);
+      if (owner && !isLoopback) {
+        if (!gateway._ownersByAddress.has(remoteAddr)) gateway._ownersByAddress.set(remoteAddr, new Set());
+        gateway._ownersByAddress.get(remoteAddr).add(owner);
+      }
 
       // --- Updates: check GitHub for a newer release; on this PC, download it and restart into it ---
       if (req.method === "GET" && pathname === "/api/app/update") {
@@ -1044,7 +1052,7 @@ export function createMeMuseApp({
       const assetMatch = pathname.match(/^\/v1\/assets\/([^/]+)\/content$/);
       if (req.method === "GET" && assetMatch) {
         const asset = gateway.getAssetInfo(decodeURIComponent(assetMatch[1]));
-        if (!asset) return sendJson(res, 404, { error: "Asset not found" });
+        if (!asset || (!requireKey && !isLoopback && !gateway.mayDownloadWithoutKey(asset, remoteAddr))) return sendJson(res, 404, { error: "Asset not found" });
         const check = verifyPathInsideRoots(asset.file_path, [outputDir]);
         if (!check.allowed) return sendJson(res, 403, { error: check.reason });
         return streamFileWithRange(req, res, check.resolved);
@@ -2039,6 +2047,7 @@ export function createMeMuseApp({
         const allowed = [outputDir, snap.settings?.libraryDir || path.join(os.homedir(), "Muse4AI")].filter(Boolean);
         const check = verifyPathInsideRoots(target, allowed);
         if (!check.allowed) return sendJson(res, 403, { error: check.reason });
+        if (!gateway.mayReadFile(check.resolved)) return sendJson(res, 404, { error: "Not Found" });
         return streamFileWithRange(req, res, check.resolved);
       }
 
@@ -2253,6 +2262,7 @@ export function createMeMuseApp({
         const rel = decodeURIComponent(pathname.slice("/output/".length));
         const check = verifyPathInsideRoots(path.join(outputDir, rel), [outputDir]);
         if (!check.allowed) return sendJson(res, 403, { error: check.reason });
+        if (!gateway.mayReadFile(check.resolved)) return sendJson(res, 404, { error: "Not Found" });
         return streamFileWithRange(req, res, check.resolved);
       }
 

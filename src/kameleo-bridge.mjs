@@ -931,13 +931,19 @@ export class KameleoBridge {
     });
   }
 
-  listReadyProfiles({ allowVideoQuotaCooldown = false } = {}) {
+  /** An account out of video quota still makes images, until Muse refuses an image too. */
+  restForImages(alias, untilMs) {
+    (this._imageRestUntil ||= new Map()).set(String(alias).toLowerCase(), untilMs);
+  }
+
+  listReadyProfiles({ kind = "video" } = {}) {
     const nowMs = Date.now();
     return this.listProfiles().filter((p) => {
       if (!p.museReady) return false;
       const isCooling = Boolean(p.cooldownUntil && Number(p.cooldownUntil) >= nowMs);
       if (!isCooling) return true;
-      return Boolean(allowVideoQuotaCooldown && String(p.notes || "").trim() === "HET_TOKEN_3H");
+      if (kind === "video" || String(p.notes || "").trim() !== "HET_TOKEN_3H") return false;
+      return kind !== "image" || !((this._imageRestUntil?.get(p.alias.toLowerCase()) || 0) > nowMs);
     });
   }
 

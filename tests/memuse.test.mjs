@@ -1356,6 +1356,45 @@ test("MeMuse studio, gateway and account engine", async (t) => {
     }
   });
 
+  await t.test("40. A used-up video limit rests the account for video only, and callers are told", async () => {
+    const { classifyMuseReply, failureReason } = await import("../src/muse-noise-channel.mjs");
+    for (const text of [
+      "I couldn't render this one — video generation hit its weekly limit, so the full 10-second clip is missing.",
+      "She's queued as the 235th pending video overall, for retry in order when the 7-day video limit resets.",
+      "This one couldn't render yet — the weekly video generation limit is still in effect, and no reset time was given.",
+      "There's still no sign video capacity has returned after the 7-day limit, so I didn't attempt generation and no MP4 was produced.",
+      "No playable video yet — the weekly video limit was still in effect for the last take at 02:22 UTC.",
+    ]) assert.equal(failureReason("PROVIDER_ERROR", text), "QUOTA_WEEKLY", text);
+    assert.notEqual(classifyMuseReply("Attempting this clip now, though yesterday's weekly video limit may still block it."), "quota");
+    assert.notEqual(classifyMuseReply("The weekly video limit has reset, generating your clip now."), "quota");
+
+    const db = app.db.db, k = app.kameleo, g = app.gateway;
+    const before = db.prepare("SELECT id, cooldown_until, notes FROM kameleo_profiles").all();
+    db.prepare("INSERT INTO kameleo_profiles (id, alias, kameleo_profile_id, proxy_key, muse_ready, state, cookies_json, created_at, updated_at) VALUES ('kp_t40', 'acc-t40', 'kid_t40', '', 1, 'ready', '[1]', ?, ?)").run(new Date().toISOString(), new Date().toISOString());
+    try {
+      const row = { id: "kp_t40", alias: "acc-t40" };
+      // the limit is named late in the reply: it still counts as a weekly one
+      k.noiseManager.applySignalSideEffects(row, "quota", "x".repeat(200) + " the 7-day video limit resets", "video");
+      const has = (kind) => k.listReadyProfiles({ kind }).some((p) => p.alias === "acc-t40");
+      assert.deepEqual([has("video"), has("image"), has("chat")], [false, true, true]);
+      assert.ok(Number(db.prepare("SELECT cooldown_until c FROM kameleo_profiles WHERE id = 'kp_t40'").get().c) > Date.now() + 20 * 3600_000);
+      k.noiseManager.applySignalSideEffects(row, "quota", "image limit reached", "image");
+      assert.deepEqual([has("video"), has("image"), has("chat")], [false, false, true]);
+
+      db.prepare("UPDATE kameleo_profiles SET cooldown_until = ?, notes = 'HET_TOKEN_3H'").run(Date.now() + 3600_000);
+      const s = g.getSafetyGovernorStatus();
+      assert.equal(s.video_accounts_ready, 0);
+      assert.ok(s.video_accounts_cooling >= 1 && Date.parse(s.video_next_ready_at) > Date.now());
+      const r = await fetch(`http://127.0.0.1:${app.server.address().port}/v1/jobs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "video", prompt: "x" }) });
+      assert.equal(r.status, 429);
+      assert.ok(Number(r.headers.get("retry-after")) > 3000);
+      assert.equal((await r.json()).code, "ACCOUNT_COOLDOWN");
+    } finally {
+      db.prepare("DELETE FROM kameleo_profiles WHERE id = 'kp_t40'").run();
+      for (const b of before) db.prepare("UPDATE kameleo_profiles SET cooldown_until = ?, notes = ? WHERE id = ?").run(b.cooldown_until, b.notes, b.id);
+    }
+  });
+
   await t.test("39. The error report explains failures without giving anything private away", async () => {
     const db = app.db.db, now = app.db.now();
     const secrets = ["rosa.private@mail.example", "rosa-private-mail.example", "Pa55-word!", "px.hidden.example", "pxuser77", "pxpass88", "mmk_abc123def456ghi789", "a cat on the moon", "Jane Doe", "203.0.113.9", "eyJhbGciOi12345678901234567890"];

@@ -474,6 +474,17 @@ export class MuseGateway {
     }));
   }
 
+  /** How many accounts can take a video now, how many wait for their quota, and when the next one is due. */
+  _videoCapacity(ready = this.kameleo ? this.kameleo.listReadyProfiles() : []) {
+    const nowMs = Date.now();
+    const cooling = (this.kameleo ? this.kameleo.listProfiles() : []).filter((p) => p.museReady && Number(p.cooldownUntil || 0) >= nowMs).map((p) => Number(p.cooldownUntil));
+    return {
+      video_accounts_ready: ready.length,
+      video_accounts_cooling: cooling.length,
+      video_next_ready_at: ready.length || !cooling.length ? null : new Date(cooling.reduce((a, b) => Math.min(a, b))).toISOString(),
+    };
+  }
+
   getSafetyGovernorStatus() {
     const limits = this.getSafetyLimits();
     const nowMs = Date.now();
@@ -499,6 +510,7 @@ export class MuseGateway {
       max_queue_depth: limits.maxQueueDepth,
       in_flight_accounts: Array.from(this._inFlightAccounts),
       resting_accounts: restingCount,
+      ...this._videoCapacity(ready),
       hourly_soft_capped_accounts: hourlyCappedCount,
       limits,
     };
@@ -553,7 +565,7 @@ export class MuseGateway {
       // Draining before a restart: running jobs finish, queued ones start again after it.
       if (this.draining || this._activeRunning >= limits.maxGlobalConcurrent) break;
 
-      const ready = this.kameleo ? this.kameleo.listReadyProfiles({ allowVideoQuotaCooldown: entry.kind === "chat" }) : [];
+      const ready = this.kameleo ? this.kameleo.listReadyProfiles({ kind: entry.kind }) : [];
       if (!ready.length) continue;
 
       let chosen = null;
@@ -1112,8 +1124,7 @@ export class MuseGateway {
 
   _pickLocalReadyAccount(preferred = "auto", { excludeAliases = new Set(), avoidProxyKeys = new Set(), peekOnly = false, ignoreInFlight = false, kind = "" } = {}) {
     if (!this.kameleo) return null;
-    const allowVideoQuotaCooldown = kind === "chat";
-    const ready = this.kameleo.listReadyProfiles({ allowVideoQuotaCooldown });
+    const ready = this.kameleo.listReadyProfiles({ kind });
     if (!ready.length) return null;
     if (preferred && preferred !== "auto") {
       const exact = ready.find(

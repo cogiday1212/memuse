@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.5 — 2026-12-29
+
+- **Hết hạn mức video 7 ngày được nhận ra dù Muse viết kiểu nào.** Tài khoản đó nghỉ video, lượt tự chuyển sang tài khoản khác; trước đây nhiều câu bị coi là lỗi chung nên tài khoản hết hạn mức vẫn bị chọn lại.
+- Tài khoản hết hạn mức video vẫn tạo ảnh được.
+- `GET /api/safety-limits` có `video_accounts_ready`, `video_accounts_cooling`, `video_next_ready_at`.
+
 ## 1.12.4 — 2026-12-29
 
 - **Cài đặt → Gặp lỗi? → Tạo báo lỗi:** tạo file .txt để gửi người hỗ trợ. File bỏ mật khẩu, cookie, key, email, proxy và mô tả video; MeMuse không tự gửi đi đâu.

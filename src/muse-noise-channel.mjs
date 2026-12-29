@@ -403,6 +403,9 @@ export function classifyGatewaySignal(status, code, message) {
 }
 
 const REPLY_QUOTA_RE = /out of credits|usage limit|limit reached|token limit|(?:video|image|daily|hourly|weekly|\d+-day)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?[^.\n]{0,95}(?:reached|hit|exceeded|exhausted|depleted|capped|block(?:ed|ing))|block(?:ed|ing)\s+by\s+(?:the\s+|your\s+)?(?:same\s+)?(?:hourly|daily|weekly|\d+-day|video|image)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?|(?:at|over|past)\s+(?:the|your)\s+(?:hourly|daily|weekly|\d+-day)(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token))*[\s-]+limits?|(?:hit|reached|exhausted)\s+(?:the|your)\s+(?:hourly|daily|weekly|\d+-day|video|image)(?:[\s-]+(?:video|image|generation|usage))*[\s-]+limits?|limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)\s+has\s+been\s+reached|limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)\s+is\s+(?:still\s+)?(?:reached|exhausted|hit)|\bat\s+the\s+video\s+limit\s+for\s+the\s+last\s+\d+\s+days|(?:hit|reached)\s+(?:its|the|your)\s+limit\s+for\s+the\s+last\s+\d+\s+(?:days?|hours?)|weekly limit (?:reached|hit|exhausted)|you(?:'|’)ve reached your|额度不足|积分不足|达到上限/i;
+// Muse words this in many ways ("hit its weekly limit", "when the 7-day video limit resets"). A reply without a
+// file that names such a limit means the limit is in force, unless it says the limit is over or only possible.
+const REPLY_PERIOD_LIMIT_RE = /\b(?:hourly|daily|weekly|(?:\d+|seven)[\s-]*(?:day|hour))(?:[\s-]+(?:video|image|generation|render(?:ing)?|usage|token|capacity))*[\s-]+limits?\b(?!\s+(?:has\s+|have\s+)?(?:now\s+)?(?:reset\b|cleared|lifted|been\s+(?:reset|lifted|cleared)|may\b|might\b|could\b))/i;
 const REPLY_REGION_RE = /(?:isn(?:'|’)?t|not)\s+(?:currently\s+)?available\b[^.\n]{0,60}\b(?:country|region)\b/i;
 const REPLY_REFUSAL_RE = /\b(?:safety|integrity) check\b|\bpolic(?:y|ies)\b|guideline|\bviolat|inappropriate|harmful|sexually|explicit content|against (?:(?:the|our|meta(?:'s)?)\s+(?:polic(?:y|ies)|guidelines?|rules?|terms|standards)|meta(?:'s)?\s+polic)|not (?:able|allowed|permitted) to (?:create|generate|make|depict)|can(?:'|’)?t (?:create|generate|make|depict) (?:that|this|images? of|videos? of|content)|违反|不当内容|政策/i;
 const REPLY_PROVIDER_ERR_RE = /generation is (?:currently |really |very )?busy|\bfailed twice\b|\bon both attempts\b|\bno playable\b|\bupstream\b|\bINTERNAL\b|bad gateway|gateway time-?out|service (?:is |was )?(?:temporarily |currently )?(?:unavailable|down|overloaded)|\boverloaded\b|temporarily unavailable|internal (?:server )?error|\bserver error\b|technical (?:issue|error|problem|difficult)|unexpected (?:error|issue|problem|glitch)|something went wrong|didn(?:'|’)?t (?:generate|render|finish rendering)|(?:generation|render(?:ing)?) (?:failed|errored|timed out)/i;
@@ -412,6 +415,7 @@ export function classifyMuseReply(text) {
   const t = String(text ?? "");
   if (REPLY_QUOTA_RE.test(t)) return "quota";
   if (REPLY_REGION_RE.test(t)) return "region";
+  if (REPLY_PERIOD_LIMIT_RE.test(t)) return "quota";
   if (REPLY_REFUSAL_RE.test(t)) return "refused";
   if (REPLY_PROVIDER_ERR_RE.test(t)) return "provider_error";
   if (REPLY_MEDIA_REPORT_RE.test(t)) return "media_pending";
@@ -1681,7 +1685,7 @@ export class MuseNoiseChannelManager {
     return { expired: false, authFails: h.authFails };
   }
 
-  applySignalSideEffects(row, signal, message = "") {
+  applySignalSideEffects(row, signal, message = "", kind = "video") {
     const msg = String(message || signal).slice(0, 160);
     if (signal === "anomaly") {
       this.bridge.memuseDb.db
@@ -1699,7 +1703,8 @@ export class MuseNoiseChannelManager {
     }
     if (signal === "quota" || signal === "region") {
       // No video for a while, chat still allowed. A region refusal is not final: some accounts work again later.
-      const cdMs = WEEKLY_QUOTA_RE.test(msg) ? COOLDOWN_WEEKLY_QUOTA_MS : COOLDOWN_QUOTA_MS;
+      const cdMs = WEEKLY_QUOTA_RE.test(String(message)) ? COOLDOWN_WEEKLY_QUOTA_MS : COOLDOWN_QUOTA_MS;
+      if (kind === "image") this.bridge.restForImages(row.alias, Date.now() + cdMs);
       this.bridge.memuseDb.db
         .prepare("UPDATE kameleo_profiles SET cooldown_until = ?, notes = 'HET_TOKEN_3H', updated_at = ? WHERE id = ?")
         .run(Date.now() + cdMs, this.bridge.memuseDb.now(), row.id);
@@ -2529,11 +2534,11 @@ export class MuseNoiseChannelManager {
       if (!wanted.length) {
         const cls = classifyMuseReply(assistantText);
         if (cls === "quota") {
-          this.applySignalSideEffects(row, "quota", assistantText);
+          this.applySignalSideEffects(row, "quota", assistantText, normKind);
           return { status: "failed", errorCode: "HET_TOKEN_3H", execPath: "http-noise", text: assistantText, threadUrl, conversationId: sessionId, files: [], choices };
         }
         if (cls === "region") {
-          this.applySignalSideEffects(row, "region", assistantText);
+          this.applySignalSideEffects(row, "region", assistantText, normKind);
           return { status: "failed", errorCode: "REGION_UNSUPPORTED", execPath: "http-noise", text: assistantText, threadUrl, conversationId: sessionId, files: [], choices };
         }
         if (cls === "refused") {

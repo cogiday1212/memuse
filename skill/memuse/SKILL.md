@@ -23,7 +23,7 @@ Nếu có MCP server `memuse`, ưu tiên các tool `muse_status`, `muse_generate
 
 ## Tạo video hoặc ảnh
 
-1. **Kiểm tra:** `GET /v1/status`, `GET /api/safety-limits` (`available_slots`, `waiting_queue_depth`).
+1. **Kiểm tra:** `GET /v1/status`, `GET /api/safety-limits` (`available_slots`, `waiting_queue_depth`). Với video xem thêm `video_accounts_ready`: bằng 0 thì chưa gửi được, chờ tới `video_next_ready_at`; ảnh vẫn tạo được.
 2. **Ảnh tham chiếu (nếu có):** `POST /v1/references` với `{"base64","mime","filename"}`, lấy `reference_id`. Trong prompt gọi là `@Image1`, `@Image2`.
 3. **Gửi:** `POST /v1/jobs`
 

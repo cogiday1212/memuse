@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.12.7 — 2026-12-31
+
+Bản vá bảo mật, nên cập nhật nếu bạn cấp key cho người khác hoặc mở MeMuse ra ngoài máy mình.
+
+- **Mở qua tunnel hay reverse proxy phải có key.** Yêu cầu được chuyển tiếp từ ngoài vào không còn được coi là người ngồi tại máy, nên không đọc được phiên đăng nhập của tài khoản.
+- **Key thường không còn đọc được email, địa chỉ proxy, IP và ghi chú của tài khoản.** Các trang quản lý tài khoản và proxy cần key có quyền `admin`. `/v1/accounts` vẫn cho biết tên và trạng thái để chọn tài khoản.
+- Công cụ MCP theo đúng quyền của key: key thường không nhập tài khoản, mở trình duyệt hay xoá ghi nhớ của chủ máy được.
+- Key thường chỉ dùng được file và thư mục của mình; đường dẫn mạng `\\máy\thư-mục` bị từ chối.
+- Trang web của MeMuse chỉ chạy mã của chính nó.
+
 ## 1.12.6 — 2026-12-29
 
 - **Mỗi key chỉ thấy lượt của chính nó.** Danh sách lượt, file video và ảnh, cuộc trò chuyện, nối dài, huỷ và xoá đều tách theo key. Trước đây key nào cũng đọc được lượt của key khác. Người ngồi tại máy chạy MeMuse vẫn thấy tất cả.

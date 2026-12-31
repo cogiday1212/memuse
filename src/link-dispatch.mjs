@@ -37,7 +37,11 @@ export function sha256Hex(str) {
 
 export function verifyPathInsideRoots(candidatePath, allowedRoots = []) {
   if (!candidatePath) return { allowed: false, reason: "empty_path" };
-  let resolved = path.resolve(candidatePath);
+  let resolved = path.resolve(String(candidatePath));
+  // Even looking at \\\\server\\share makes Windows sign in to that server, so refuse it before touching the disk.
+  if (resolved.startsWith("\\\\") && !(allowedRoots || []).some((r) => path.resolve(r).startsWith("\\\\"))) {
+    return { allowed: false, resolved, reason: "network_path" };
+  }
   try {
     if (fs.existsSync(resolved)) resolved = fs.realpathSync(resolved);
   } catch {}
@@ -65,6 +69,9 @@ export function verifyPathInsideRoots(candidatePath, allowedRoots = []) {
   }
   return { allowed: false, resolved, reason: "outside_allowed_roots" };
 }
+
+// A repository can name a program for git to start on "status"; never run one from a folder a caller picked.
+const SAFE_GIT = ["-c", "core.fsmonitor=false"];
 
 const PIN_MAX_FAILURES = 5;
 const PIN_LOCK_MS = 5 * 60 * 1000;
@@ -387,29 +394,29 @@ export class LinkDispatcher {
 
   collectGitEvidence(repoDir) {
     try {
-      const check = childProcess.spawnSync("git", ["rev-parse", "--is-inside-work-tree"], {
+      const check = childProcess.spawnSync("git", [...SAFE_GIT, "rev-parse", "--is-inside-work-tree"], {
         cwd: repoDir,
         windowsHide: true,
         timeout: 4000,
         encoding: "utf8",
       });
       if (check.status !== 0) return { isGitRepo: false, dir: repoDir };
-      const branch = childProcess.spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+      const branch = childProcess.spawnSync("git", [...SAFE_GIT, "rev-parse", "--abbrev-ref", "HEAD"], {
         cwd: repoDir,
         windowsHide: true,
         encoding: "utf8",
       }).stdout?.trim();
-      const head = childProcess.spawnSync("git", ["rev-parse", "--short", "HEAD"], {
+      const head = childProcess.spawnSync("git", [...SAFE_GIT, "rev-parse", "--short", "HEAD"], {
         cwd: repoDir,
         windowsHide: true,
         encoding: "utf8",
       }).stdout?.trim();
-      const status = childProcess.spawnSync("git", ["status", "--short"], {
+      const status = childProcess.spawnSync("git", [...SAFE_GIT, "status", "--short"], {
         cwd: repoDir,
         windowsHide: true,
         encoding: "utf8",
       }).stdout?.trim();
-      const diffStat = childProcess.spawnSync("git", ["diff", "--stat"], {
+      const diffStat = childProcess.spawnSync("git", [...SAFE_GIT, "diff", "--stat"], {
         cwd: repoDir,
         windowsHide: true,
         encoding: "utf8",

@@ -31,7 +31,7 @@ import {
   verifyDeliverableArtifact,
 } from "./src/avatar-studio.mjs";
 import { LinkDispatcher, verifyPathInsideRoots } from "./src/link-dispatch.mjs";
-import { checkRequestSource, denyReasonForScopes } from "./src/request-guard.mjs";
+import { ADMIN_MCP_TOOLS, accountForKey, checkRequestSource, denyReasonForScopes, isLocalRequest } from "./src/request-guard.mjs";
 import { REPO_MATRIX_17 } from "./src/repo-matrix.mjs";
 import { CountryProxyLoginPool } from "./src/proxy-login-pool.mjs";
 import { KameleoBridge } from "./src/kameleo-bridge.mjs";
@@ -172,6 +172,30 @@ export function createMeMuseApp({
     });
   }
 
+  /** An ordinary key may only name files in the output folder that are its own. */
+  function requireOwnFiles(...files) {
+    if (!gateway.ownerStore.getStore()) return;
+    for (const f of files) {
+      if (!f) continue;
+      const check = verifyPathInsideRoots(f, [outputDir]);
+      if (!check.allowed || !gateway.mayReadFile(check.resolved)) {
+        throw Object.assign(new Error("This key may only use its own files in the MeMuse output folder"), { statusCode: 403, code: "file_not_allowed" });
+      }
+    }
+  }
+
+  /** Our pages run only our own scripts. Anything else that a browser could run as a page is opened without scripts. */
+  function contentPolicy(filePath, mime) {
+    if (path.resolve(filePath).toLowerCase().startsWith(path.resolve(publicDir).toLowerCase() + path.sep)) {
+      if (!mime.startsWith("text/html")) return null;
+      const inline = [...fs.readFileSync(filePath, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+        (m) => ` 'sha256-${crypto.createHash("sha256").update(m[1].replace(/\r\n/g, "\n")).digest("base64")}'`
+      );
+      return `default-src 'self'; script-src 'self'${inline.join("")}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`;
+    }
+    return /^(?:video|audio)\/|^image\/(?!svg)/.test(mime) ? null : "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+  }
+
   function streamFileWithRange(req, res, filePath) {
     if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
       return sendJson(res, 404, { error: "File not found" });
@@ -179,6 +203,8 @@ export function createMeMuseApp({
     const stat = fs.statSync(filePath);
     const ext = path.extname(filePath).toLowerCase();
     const mime = MIME_MAP[ext] || "application/octet-stream";
+    const policy = contentPolicy(filePath, mime);
+    if (policy) res.setHeader("Content-Security-Policy", policy);
     const range = req.headers.range;
 
     if (range) {
@@ -686,11 +712,16 @@ export function createMeMuseApp({
       return { jsonrpc: "2.0", id: respId, error: { code: -32002, message: `Resource not found: ${params.uri}` } };
     }
     if (method === "tools/list") {
-      return { jsonrpc: "2.0", id: respId, result: { tools: MCP_TOOLS } };
+      return { jsonrpc: "2.0", id: respId, result: { tools: gateway.ownerStore.getStore() ? MCP_TOOLS.filter((t) => !ADMIN_MCP_TOOLS.has(t.name)) : MCP_TOOLS } };
     }
     if (method === "tools/call") {
       const name = params.name;
       const args = params.arguments || {};
+      const byKey = Boolean(gateway.ownerStore.getStore()); // an ordinary key, not the owner
+      if (byKey && ADMIN_MCP_TOOLS.has(name)) {
+        return { jsonrpc: "2.0", id: respId, error: { code: -32001, message: "Admin scope required" } };
+      }
+      if (byKey && name === "memuse_verify_artifact") requireOwnFiles(args.filePath);
       let out = null;
       if (name === "memuse_status") {
         const health = await gateway.checkMuse4AIHealth();
@@ -863,6 +894,8 @@ export function createMeMuseApp({
     try {
       // --- Health & Metrics ---
       if (req.method === "GET" && (pathname === "/healthz" || pathname === "/v1/health")) {
+        // This page needs no key, so callers from outside learn only that MeMuse is running.
+        if (!isLocalRequest(req)) return sendJson(res, 200, { ok: true, service: "memuse", version: MEMUSE_VERSION });
         return sendJson(res, 200, { ok: true, service: "memuse", version: MEMUSE_VERSION, reposIntegrated: REPO_MATRIX_17.length, countryPortsTotal: proxyPool.getSummary().totalPorts, readyAccounts: kameleo.listReadyProfiles().length });
       }
 
@@ -876,7 +909,7 @@ export function createMeMuseApp({
       const candidateKey = rawXKey || rawAuth;
       const hasMmk = /^(?:Bearer\s+)?mmk_/i.test(candidateKey);
       const remoteAddr = req.socket?.remoteAddress || "";
-      const isLoopback = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remoteAddr);
+      const isLoopback = isLocalRequest(req);
       const apiAccessMode = String(db.getSetting("apiAccessMode", "private_network"));
       if (apiAccessMode === "localhost_only" && !isLoopback) {
         return sendJson(res, 403, {
@@ -910,6 +943,7 @@ export function createMeMuseApp({
         return sendJson(res, 403, { ok: false, error: "Zero-Trust Violation: approvals are only accepted on this PC, without an agent key" });
       }
       let keyScopes = null;
+      let keyRoots = [];
       let owner = null; // each key reaches only its own jobs and files
       // Simultaneous jobs are split evenly between callers: one per key and address.
       let caller = isLoopback ? "Máy này" : remoteAddr.replace(/^::ffff:/, "");
@@ -922,6 +956,9 @@ export function createMeMuseApp({
           });
         }
         keyScopes = principal.scopes || [];
+        keyRoots = principal.allowedRoots || [];
+        // Older workspace keys carry no folder: they get the output folder, like new ones.
+        if (!keyRoots.length && keyScopes.includes("workspace")) keyRoots = [outputDir];
         caller = `${principal.name || principal.id || "key"} · ${caller}`;
         if (!keyScopes.includes("admin") && !keyScopes.includes("*")) owner = principal.id;
         const denied = denyReasonForScopes(keyScopes, req.method, pathname);
@@ -934,6 +971,11 @@ export function createMeMuseApp({
       if (owner && !isLoopback) {
         if (!gateway._ownersByAddress.has(remoteAddr)) gateway._ownersByAddress.set(remoteAddr, new Set());
         gateway._ownersByAddress.get(remoteAddr).add(owner);
+      }
+
+      // Tasks can carry commands and their output: only keys made for that work may list or run them.
+      if (owner && /^\/api\/link\/tasks(?:\/run)?$/.test(pathname) && (req.method === "GET" || pathname.endsWith("/run")) && !keyScopes.includes("workspace")) {
+        return sendJson(res, 403, { ok: false, error: { code: "insufficient_scope", message: "Workspace scope required" } });
       }
 
       // --- Updates: check GitHub for a newer release; on this PC, download it and restart into it ---
@@ -972,7 +1014,8 @@ export function createMeMuseApp({
       }
 
       if (req.method === "GET" && pathname === "/v1/accounts") {
-        return sendJson(res, 200, gateway.listAccounts());
+        const list = gateway.listAccounts();
+        return sendJson(res, 200, owner ? { ...list, accounts: list.accounts.map(accountForKey) } : list);
       }
 
       if (req.method === "POST" && pathname === "/v1/accounts") {
@@ -1881,8 +1924,7 @@ export function createMeMuseApp({
       }
 
       if (req.method === "GET" && pathname === "/api/kameleo/export-team-pack") {
-        const remote = req.socket?.remoteAddress || "";
-        if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remote)) {
+        if (!isLoopback) {
           return sendJson(res, 403, { error: "Loopback 127.0.0.1 only" });
         }
         return sendJson(res, 200, kameleo.exportTeamBundles());
@@ -1970,8 +2012,7 @@ export function createMeMuseApp({
       }
 
       if (req.method === "GET" && pathname === "/api/proxies171/export-local") {
-        const remote = req.socket?.remoteAddress || "";
-        if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remote)) {
+        if (!isLoopback) {
           return sendJson(res, 403, { error: "Loopback 127.0.0.1 only" });
         }
         const onlyHealthy = urlObj.searchParams.get("onlyHealthy") === "1";
@@ -2030,6 +2071,7 @@ export function createMeMuseApp({
 
       if (req.method === "POST" && pathname === "/api/music/duck") {
         const body = await readBody(req);
+        requireOwnFiles(body.voicePath, body.bgmPath);
         return sendJson(res, 200, music.duckBgmUnderVoiceover(body));
       }
 
@@ -2069,11 +2111,13 @@ export function createMeMuseApp({
 
       if (req.method === "POST" && pathname === "/api/avatar/mux") {
         const body = await readBody(req);
+        requireOwnFiles(body.videoPath, body.audioPath);
         return sendJson(res, 200, muxAvatarDubbing({ ...body, outputDir }));
       }
 
       if (req.method === "POST" && pathname === "/api/qa/verify") {
         const body = await readBody(req);
+        requireOwnFiles(body.filePath);
         return sendJson(res, 200, verifyDeliverableArtifact(body));
       }
 
@@ -2149,6 +2193,13 @@ export function createMeMuseApp({
         const body = await readBody(req);
         if (body.command && keyScopes && !["workspace", "admin", "*"].some((s) => keyScopes.includes(s))) {
           return sendJson(res, 403, { ok: false, error: { code: "insufficient_scope", message: "Workspace scope required to submit commands" } });
+        }
+        if (owner) {
+          // A key works only in the folders it was given.
+          if (body.command && !body.workspaceDir) body.workspaceDir = keyRoots[0];
+          const dir = body.workspaceDir ? verifyPathInsideRoots(body.workspaceDir, keyRoots) : null;
+          if (dir && !dir.allowed) return sendJson(res, 403, { ok: false, error: { code: "folder_not_allowed", message: "This key may not work in that folder" } });
+          if (dir) body.workspaceDir = dir.resolved;
         }
         return sendJson(res, 200, link.createAgentTask(body));
       }

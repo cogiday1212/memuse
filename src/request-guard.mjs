@@ -49,12 +49,43 @@ export function checkRequestSource(headers, pathname, env = process.env) {
   return { allowed: true };
 }
 
+const LOOPBACK = ["127.0.0.1", "::1", "::ffff:127.0.0.1"];
+const FORWARD_HEADERS = ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip", "cf-connecting-ip", "true-client-ip"];
+
+/**
+ * True only for a program on this PC talking to MeMuse directly. A tunnel or reverse proxy on this PC also connects
+ * from 127.0.0.1, but it carries somebody else's request, so it gets no more trust than a LAN caller.
+ */
+export function isLocalRequest(req) {
+  return LOOPBACK.includes(req.socket?.remoteAddress || "") && !FORWARD_HEADERS.some((h) => req.headers[h] !== undefined);
+}
+
+const ACCOUNT_FIELDS_FOR_KEYS = ["id", "alias", "country", "state", "group", "ready", "execution", "quota", "today_count", "cooldown_until", "updated_at"];
+
+/** What an ordinary key may know about an account: enough to choose one, nothing about its mailbox, proxy or session. */
+export function accountForKey(account) {
+  return Object.fromEntries(ACCOUNT_FIELDS_FOR_KEYS.filter((k) => k in account).map((k) => [k, account[k]]));
+}
+
+/** MCP tools that reach the owner's accounts, proxies, memories or desktop. Same rule as the routes below. */
+export const ADMIN_MCP_TOOLS = new Set([
+  "memuse_status",
+  "memuse_memory_forget",
+  "memuse_login_country_browser",
+  "memuse_kameleo_status",
+  "memuse_kameleo_autologin",
+  "memuse_kameleo_fast_video_batch",
+]);
+
 const ADMIN_ROUTES = [
   /^\/api\/link\/tokens(?:\/|$)/,
   /^\/api\/settings$/,
-  /^\/api\/accounts\/bulk-action$/,
-  /^\/api\/accounts\/interactive-login$/,
-  /^\/api\/accounts\/import-report$/,
+  // Accounts and proxies, reading included: emails, proxy addresses and sign-in state are the owner's.
+  /^\/api\/accounts(?:\/|$)/,
+  /^\/api\/kameleo(?:\/|$)/,
+  /^\/api\/proxies171(?:\/|$)/,
+  /^\/api\/overview$/,
+  /^\/api\/quant\/pool$/,
   /^\/api\/agent-setup\/access$/,
   /^\/api\/agent-setup\/install-claude-skill$/,
   /^\/api\/approval\//,
@@ -63,14 +94,10 @@ const ADMIN_ROUTES = [
   /^\/api\/error-report$/,
   /^\/api\/smvmail\//,
   /^\/api\/channels\/notify$/,
-  /^\/api\/kameleo\/export-team-pack$/,
-  /^\/api\/proxies171\/export-local$/,
 ];
 
-// Reading these is fine for any key; changing accounts, proxies or this PC is the owner's job.
+// Reading these is fine for any key; changing them is the owner's job.
 const ADMIN_WRITES = [
-  /^\/api\/kameleo\//,
-  /^\/api\/proxies171\//,
   /^\/api\/winops\//,
   /^\/api\/memory\/forget$/,
   /^\/api\/safety-limits$/,

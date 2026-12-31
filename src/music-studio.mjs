@@ -527,7 +527,9 @@ export class MusicStudio {
     if (!fs.existsSync(voicePath) || !fs.existsSync(bgmPath)) {
       throw new Error("Both voicePath and bgmPath must exist on disk");
     }
-    const targetName = outName || `ducked-${Date.now()}.wav`;
+    // Always a .wav directly in the output folder, whatever name was asked for.
+    const base = path.basename(String(outName || "").replace(/\\/g, "/"), ".wav").replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+/, "").slice(0, 80);
+    const targetName = `${base || `ducked-${Date.now()}`}.wav`;
     const outPath = path.join(this.outputDir, targetName);
     const filter = `[1:a]volume=0.55[bgm];[0:a]asplit=2[vo][sc];[bgm][sc]sidechaincompress=threshold=0.03:ratio=${Math.max(2, Math.min(20, Number(duckRatio) || 5))}:attack=15:release=320[ducked];[vo][ducked]amix=inputs=2:duration=first:dropout_transition=2[out]`;
     const r = childProcess.spawnSync(

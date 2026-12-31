@@ -11,6 +11,7 @@
  * - `Muse4AI` (`http://127.0.0.1:47821`) zero-Chrome-bloat bridge + Employee routing (`employee:<handle>`)
  * - `yincongcyincong/MuseBot` model-layer failover to backup OpenAI/Gemini/DeepSeek provider
  */
+import { accountForKey } from "./request-guard.mjs";
 import childProcess from "node:child_process";
 import crypto from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -1065,7 +1066,7 @@ export class MuseGateway {
         max_concurrent: govStatus.max_global_concurrent,
         available_slots: govStatus.available_slots,
         external_muse4ai_ready: accInfo.external_muse4ai_ready,
-        items: accInfo.accounts,
+        items: this.ownerStore.getStore() ? accInfo.accounts.map(accountForKey) : accInfo.accounts,
       },
       safety_governor: govStatus,
       unfinished_jobs: unfinished,

@@ -19,7 +19,7 @@ MeMuse là ứng dụng miễn phí, mã nguồn mở cho Windows. Bạn đăng 
 **Tiếng Việt** · [English](docs/README-en.md) · [简体中文](docs/README-zh.md) · [日本語](docs/README-ja.md)
 
 ![license MIT](https://img.shields.io/badge/license-MIT-2D664D?style=flat-square)
-![version 1.12.6](https://img.shields.io/badge/version-1.12.6-B4762B?style=flat-square)
+![version 1.12.7](https://img.shields.io/badge/version-1.12.7-B4762B?style=flat-square)
 ![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1A50D7?style=flat-square)
 ![0 npm dependencies](https://img.shields.io/badge/npm%20dependencies-0-5F5A52?style=flat-square)
 
@@ -49,22 +49,22 @@ Vào trang [Releases](https://github.com/cogiday1212/memuse/releases/latest). C�
 
 | Bản | File | Hợp với |
 | --- | --- | --- |
-| **Cài đặt** | `MeMuse-1.12.6-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
-| **Portable** | `MeMuse-1.12.6-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
+| **Cài đặt** | `MeMuse-1.12.7-Setup-win-x64.exe` | Dùng lâu dài trên một máy. Có shortcut ở Desktop và Start Menu, gỡ được trong Settings của Windows. Dữ liệu ở `%LOCALAPPDATA%\MeMuse`. |
+| **Portable** | `MeMuse-1.12.7-portable-win-x64.zip` | Không muốn cài. Giải nén ra đâu chạy ở đó, kể cả USB. Tài khoản, cài đặt và video nằm ngay trong thư mục đó. |
 
 Máy cần **Windows 10 / 11 (64-bit)** và **Google Chrome, Microsoft Edge hoặc Brave** (Edge có sẵn trên Windows). Không cần cài Node.js hay bất cứ thứ gì khác.
 
 Muốn chắc file tải về còn nguyên vẹn, so mã SHA-256 với file `.sha256.txt` cùng tên trên trang Releases:
 
 ```bat
-certutil -hashfile MeMuse-1.12.6-Setup-win-x64.exe SHA256
+certutil -hashfile MeMuse-1.12.7-Setup-win-x64.exe SHA256
 ```
 
 ## 2. Cài đặt và mở lần đầu
 
 **Bản cài đặt**
 
-1. Bấm đúp `MeMuse-1.12.6-Setup-win-x64.exe`.
+1. Bấm đúp `MeMuse-1.12.7-Setup-win-x64.exe`.
 2. File chưa ký số nên Windows hiện cảnh báo SmartScreen. Bấm **More info**, rồi **Run anyway**.
 3. Một cửa sổ đen hiện ra, ghi rõ sẽ cài vào đâu. Nhấn **Enter** để cài (đóng cửa sổ nếu muốn huỷ).
 4. Cài xong, MeMuse tự mở. Lần sau mở bằng shortcut **MeMuse** trên Desktop.
@@ -295,8 +295,10 @@ Tuỳ chọn khi mở bằng dòng lệnh hoặc sửa shortcut:
 
 - Thư mục `data` chứa **mật khẩu và cookie dạng thô**. Ai đọc được thư mục này là dùng được tài khoản của bạn: đừng gửi nó cho ai, đừng đưa lên mạng. File báo cáo lỗi `.txt` cũng chứa dòng bạn đã dán.
 - MeMuse chỉ nghe trên máy bạn trừ khi mở bằng `--lan`. Trang web lạ bị chặn gọi vào MeMuse.
+- **Đừng đưa MeMuse ra Internet.** Yêu cầu đi qua tunnel hay reverse proxy web phải có key, nhưng tunnel TCP thô (`ssh -R`, `ngrok tcp`, `frp` kiểu tcp) trông giống hệt người ngồi tại máy. Buộc phải dùng thì bật **bắt buộc API key** trước.
+- Khi cấp key cho người khác, dùng quyền thường. Key đó tạo được video và ảnh, xem được tên và trạng thái tài khoản, nhưng không xem được email, proxy hay phiên đăng nhập. Key `admin` ngang quyền chủ máy: đừng đưa cho ai.
 - Key `mmk_…` chỉ hiện một lần; đĩa chỉ lưu mã băm SHA-256. Việc rủi ro cao do agent gửi tới phải được bạn duyệt bằng PIN ngay trên máy; sai PIN 5 lần thì khoá 5 phút.
-- **MeMuse kết nối tới đâu:** Muse (để đăng nhập và tạo), `api.github.com` (xem có bản mới không, nhiều nhất 30 phút một lần khi bạn mở trang), proxy bạn đã nhập, hộp thư của tài khoản khi cần đọc mã đăng nhập, và Google Fonts cho phông chữ ở trang Cài đặt. Không có máy chủ nào của MeMuse nhận dữ liệu của bạn.
+- **MeMuse kết nối tới đâu:** Muse (để đăng nhập và tạo), `api.github.com` (xem có bản mới không, nhiều nhất 30 phút một lần khi bạn mở trang), proxy bạn đã nhập, và hộp thư của tài khoản khi cần đọc mã đăng nhập. Không có máy chủ nào của MeMuse nhận dữ liệu của bạn.
 - **Nếu máy có cài Muse4AI:** mặc định MeMuse không gửi gì sang Muse4AI và không tìm key của nó. Muốn Muse4AI chạy thay khi MeMuse chưa có tài khoản sẵn sàng, bật **Dùng Muse4AI khi MeMuse hết tài khoản** ở **Cài đặt**. Khi bật, MeMuse tìm key `msk_…` của Muse4AI trong `~/.claude.json`, `~/.codex/config.toml` và `%APPDATA%\Muse4AI\oauth-token.json`, và lượt tạo tốn lượt của tài khoản trong Muse4AI. Dù bật hay tắt, MeMuse vẫn đọc (không ghi) cơ sở dữ liệu của Muse4AI ở `%APPDATA%\MuseStudio` để hiển thị tài khoản.
 - File chưa ký số. Chỉ tải từ trang Releases của repo này và so mã SHA-256. Báo lỗ hổng: xem [SECURITY.md](SECURITY.md).
 
